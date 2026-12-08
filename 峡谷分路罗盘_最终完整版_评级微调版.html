@@ -1,0 +1,1983 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>峡谷分路罗盘</title>
+<style>
+:root{color-scheme:dark;--ink:#091321;--panel:#101f30;--line:#32465c;--gold:#e5bb7b;--text:#f5e9d5;--muted:#acbcc9;--mint:#a5ddca}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 25% 0%,#1a3049,transparent 58%),var(--ink);font:15px/1.45 system-ui,sans-serif}
+body.pool-open{overflow:hidden}
+main{max-width:1060px;margin:auto;padding:22px clamp(12px,4vw,42px)}
+header,.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding-bottom:15px;border-bottom:1px solid var(--line)}
+.eyebrow{color:var(--gold);font-size:12px;letter-spacing:.16em}
+h1{font:600 clamp(27px,5vw,48px)/1.1 Georgia,"Songti SC",serif;margin:5px 0 0}
+h2{font-size:16px;margin:0}
+small,.muted{color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.panel{min-width:0;padding:15px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(150deg,#142638,var(--panel) 60%)}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#263b50,transparent 65%),repeating-linear-gradient(0deg,transparent 0 23px,#617a9020 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#617a9020 23px 24px),#101c2c}
+svg{display:block;width:min(100%,406px);height:auto}
+#rotor{transform-box:view-box;transform-origin:220px 220px}
+.result{display:grid;place-content:center;gap:1px;text-align:center;width:100%;height:88px}
+#resultHero{color:var(--gold);font-size:clamp(18px,3vw,24px);font-weight:750}
+#fitReason{min-height:2.5em;color:var(--mint)}
+.actions{display:flex;justify-content:center;gap:8px}
+button{font:inherit;border:1px solid #546981;border-radius:8px;color:var(--text);background:#192c41;padding:8px 13px;cursor:pointer;white-space:nowrap;min-height:40px}
+button:hover:not(:disabled){border-color:var(--gold)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+.primary{min-width:148px;color:#271a10;background:linear-gradient(#f3d29a,#c48e54);border-color:#edc48b;font-weight:800}
+.head{margin-bottom:8px}
+#slots{display:grid;gap:6px}
+.slot{min-height:54px;padding:4px 7px;display:grid;grid-template-columns:23px 48px minmax(0,1fr) auto;align-items:center;gap:6px;border:1px solid #304359;border-radius:9px;background:#0c1929}
+.slot.selected{border-color:#597567}
+.mark{text-align:center;color:var(--muted);font-size:12px}
+.selected .mark{color:var(--mint)}
+.hero{line-height:1.25;overflow-wrap:anywhere}
+.tier{font-size:12px;font-weight:750;white-space:nowrap}
+.tier-t0{color:#ff5a5a}.tier-t1{color:#f0c35a}.tier-t2{color:#c77dff}
+.tier-t3{color:#63a8ff}.tier-t4{color:#63d08f}.tier-t5{color:#c7cbd1}
+#resultHero .tier{font-size:.8em}
+.pool-tier-count{font-size:11px;color:var(--muted);font-weight:400}
+.pool-tier-summary{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
+.pool-tier-summary .tier{font-size:12px}
+.tags{display:block;font-size:11px;margin-top:2px}
+.tags b{color:#7fc2a8;font-weight:600}
+.tags em{font-style:normal}
+.tags em.half{color:#d6b26a}
+.tags em.weak{color:#8a9aa8;border-bottom:1px dashed #6b7f8f;opacity:.8}
+.tags em.minor{color:#8da3b4;font-size:10px}
+.tags em.true,.chip .true{color:#ffffff;font-size:10px;font-weight:750;text-shadow:0 0 5px #ffffff40}
+.slot button{padding:5px 7px;font-size:12px}
+.composition{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+#coverage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.factor{display:grid;grid-template-columns:14px 1fr;gap:4px;align-items:center;padding:4px 6px;border:1px solid #34495f;border-radius:6px;color:var(--muted);font-size:12px}
+.factor.ready{color:var(--mint);border-color:#4c746a;background:#17343a}
+.factor.core{border-style:dashed}
+.factor.derived{opacity:.85}
+.chip{cursor:help;white-space:nowrap;display:inline-block;border-bottom:1px dotted #4b6274}
+.chip i{margin-left:3px;font-style:normal;font-size:10px;color:#8ba4b6}
+.chip .form{display:inline-block;margin-left:2px;padding:0 3px;border:1px solid #5c7286;border-radius:3px;font-size:9px;color:#9fb4c4;vertical-align:middle}
+footer{margin-top:10px;color:var(--muted);font-size:12px}
+dialog{width:min(720px,calc(100vw - 28px));max-height:84vh;padding:0;color:var(--text);background:#102032;border:1px solid var(--line);border-radius:12px}
+dialog::backdrop{background:#050c17c8}
+dialog .head{position:sticky;top:0;margin:0;padding:12px 16px;background:#102032;border-bottom:1px solid var(--line);z-index:2}
+#poolList{padding:0 16px 14px}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;color:var(--gold)}
+details p{margin:5px 0;line-height:2.1}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.panel{padding:12px}svg{max-width:360px}}
+
+.wheel-wrap{position:relative;width:100%;display:grid;place-items:center;isolation:isolate}
+.bond-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:13px;z-index:2}
+.bond-fx[hidden]{display:none}
+.bond-fx canvas{display:block;width:100%;height:100%}
+.fx-copy{position:absolute;left:4%;right:4%;bottom:11%;text-align:center;display:grid;gap:3px;opacity:0;transform:translateY(10px);transition:opacity .24s,transform .24s;text-shadow:0 2px 8px #080e1c}
+.bond-fx.reveal .fx-copy{opacity:1;transform:translateY(0)}
+.fx-copy span{font-size:12px;font-weight:700;letter-spacing:.15em}
+.fx-copy strong{font-size:clamp(23px,5vw,37px);line-height:1.2}
+.fx-copy small{color:#f4e8ff;font-size:12px}
+.bond-fx.gold .fx-copy{color:#ffe6a0;text-shadow:0 0 18px #e8b25388,0 2px 8px #080e1c}
+.bond-fx.purple .fx-copy{color:#e3c2ff;text-shadow:0 0 14px #b679ff99,0 2px 8px #080e1c}
+
+
+
+#bondList,#bondGuide{display:grid;gap:6px}
+.bond-item{border:1px solid #32465c;border-radius:8px;padding:7px 9px;background:#0c1929;line-height:1.4}
+.bond-item strong{display:block;font-size:13px}
+.bond-item small{display:block;font-size:11px}
+.bond-item.s strong{color:#f2ca72}.bond-item.a strong{color:#c393ff}
+.bond-item.on.s{border-color:#bb9148;background:#32291c}.bond-item.on.a{border-color:#865ab7;background:#2b203e}
+.bond-guide{margin-top:4px;border:0;padding:5px 0 0;font-size:12px}
+.bond-guide summary{color:var(--muted)}
+#bondGuide{margin-top:7px}
+@media(prefers-reduced-motion:reduce){.fx-copy{transition:none}}
+
+
+/* Independent stage and non-layout-affecting bond dropdown. */
+.layout{align-items:start}
+.stage{align-self:start;justify-content:flex-start}
+#bondList{max-height:220px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.bond-guide{margin-top:7px;padding:0}
+#bondToggle{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:12px;min-height:34px;color:var(--gold);padding:5px 10px}
+#bondToggle .chevron{font-size:17px;line-height:1;transition:transform .15s}
+#bondToggle[aria-expanded=true] .chevron{transform:rotate(180deg)}
+.bond-dropdown{position:fixed;z-index:90;width:340px;max-width:calc(100vw - 24px);border:1px solid #546981;border-radius:10px;background:#101f30;box-shadow:0 14px 38px #030911b8;overflow:hidden}
+.bond-dropdown[hidden]{display:none}
+.dropdown-head{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid #32465c;color:var(--gold);font-size:13px}
+.dropdown-head button{min-height:28px;padding:0 9px;font-size:18px}
+#bondDropdown #bondGuide{margin:0;padding:8px;max-height:290px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.score-panel{--score-color:#acbcc9}
+.score-main{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:95px}
+.score-copy{min-width:0}
+.score-number{color:var(--score-color);white-space:nowrap;line-height:1.15}
+.score-number strong{font-size:clamp(30px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums}
+.score-number span{font-size:12px;color:var(--muted)}
+#scoreLabel{font-weight:650;font-size:13px;color:var(--score-color);margin-top:3px}
+#scoreDelta{font-size:12px;font-variant-numeric:tabular-nums;margin-top:4px}
+#scoreDelta.up{color:#a5ddca}#scoreDelta.down{color:#e78b8b}#scoreDelta.flat{color:var(--muted)}
+.score-ring{width:91px;min-width:91px;color:var(--score-color);height:91px}
+#scoreArc{transition:stroke-dashoffset .4s ease}
+.score-detail{display:grid;gap:5px}
+.score-line{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;gap:8px}
+.score-line strong{color:#a5ddca;font-size:12px;font-variant-numeric:tabular-nums}
+.score-line:has(+.strength) strong{color:var(--gold)}
+.score-bonus strong{color:#c393ff}
+.score-bar{height:5px;background:#2b3b4d;border-radius:5px;overflow:hidden}
+.score-bar i{display:block;height:100%;width:0;background:#80c5ad;border-radius:5px;transition:width .35s ease}
+.score-bar.strength i{background:#e5bb7b}
+.score-hint{margin-top:8px;padding-top:7px;border-top:1px solid #32465c;color:var(--muted);font-size:11px;line-height:1.5}
+.score-hint.pass{color:var(--mint)}.score-hint.fail{color:#f1ae80}
+#scoreCap{font-size:10px;text-align:right}
+@media(prefers-reduced-motion:reduce){#scoreArc,.score-bar i,#bondToggle .chevron{transition:none}}
+
+
+/* Balanced dashboard: independent wheel and rating cards, compact lineup column. */
+main{max-width:1120px}
+.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.left-column{display:grid;gap:12px;min-width:0}
+.stage{padding:12px;min-height:0}
+.wheel-wrap>svg{width:min(100%,350px)}
+.result{height:74px}
+
+.score-panel{padding:12px 15px}
+.score-panel .head{margin-bottom:2px}
+.score-main{min-height:78px}
+.score-ring{width:76px;min-width:76px;height:76px}
+.score-breakdown{border:0;border-top:1px solid var(--line);padding:7px 0 0;margin:6px 0 0}
+.score-breakdown summary{font-size:12px;list-style:none;display:flex;align-items:center;gap:6px;color:var(--gold);min-height:27px}
+.score-breakdown summary::-webkit-details-marker{display:none}
+.score-breakdown summary::after{content:"⌄";margin-left:auto;font-size:16px}
+.score-breakdown[open] summary::after{transform:rotate(180deg)}
+.breakdown-sub{font-size:11px;color:var(--muted);margin-left:5px}
+.score-detail{padding:8px 0 3px}
+.score-hint{margin-top:5px;padding-top:6px}
+.lineup-panel{padding:15px}
+.lineup-panel .composition{margin-top:12px;padding-top:10px}
+.slot{min-height:52px}
+#coverage{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#bondList{max-height:132px}
+@media(min-width:681px){.lineup-panel{min-height:0}}
+@media(max-width:680px){
+ .layout{grid-template-columns:1fr;gap:12px}
+ .left-column{display:contents}
+ .stage{grid-row:1}
+ .lineup-panel{grid-row:2;padding:12px}
+ .score-panel{grid-row:3}
+ .wheel-wrap>svg{width:min(100%,320px)}
+}
+
+
+/* Transparent, feathered FX: no full-square dark backplate. */
+.bond-fx{border-radius:50%;background:transparent}
+.bond-fx canvas{
+  -webkit-mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 0%,#000 69%,#000b 82%,transparent 100%);
+  mask-image:radial-gradient(ellipse closest-side at 50% 50%,#000 0%,#000 69%,#000b 82%,transparent 100%);
+}
+.fx-copy{text-shadow:0 2px 5px #080e1c,0 0 16px #080e1c}
+
+/* Desktop columns always share the same top and bottom edges. */
+@media(min-width:681px){
+  .layout{align-items:stretch}
+  .left-column{grid-template-rows:minmax(min-content,1fr) auto;align-self:stretch}
+  .stage{align-self:stretch;justify-content:center}
+  .lineup-panel{align-self:stretch;display:flex;flex-direction:column}
+  .lineup-panel .composition:last-child{margin-top:auto;padding-top:10px}
+  .lineup-panel .composition:last-child .head{padding-top:2px}
+  .lineup-panel .composition:not(:last-child){margin-bottom:12px}
+}
+
+/* Readable score calculation without changing the rating formula. */
+.score-explain{font-size:11px;line-height:1.55;color:var(--muted);margin-bottom:4px}
+.score-calc{display:grid;gap:7px;border:1px solid var(--line);border-radius:8px;background:#0e1c2c;padding:9px 10px;margin:4px 0}
+.score-final-line{padding-top:7px;border-top:1px solid var(--line);font-weight:700}
+.score-final-line strong{font-size:16px;color:var(--score-color)}
+.score-thresholds{display:flex;gap:5px;flex-wrap:wrap;font-size:11px}
+.score-thresholds span{border:1px solid var(--line);border-radius:5px;padding:3px 6px}
+.rank-s{color:#f5d17c}.rank-a{color:#c393ff}.rank-b{color:#91b7ea}.rank-c{color:#79cba0}
+
+/* Floating score details: no changes to document flow. */
+#scoreToggle{display:flex;align-items:center;gap:6px;width:100%;font-size:12px;color:var(--gold);min-height:34px;padding:5px 10px;text-align:left}
+#scoreToggle .chevron{font-size:17px;line-height:1;margin-left:auto;transition:transform .15s}
+#scoreToggle[aria-expanded=true] .chevron{transform:rotate(180deg)}
+.score-dropdown{--score-color:#acbcc9;max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+.score-dropdown .dropdown-head{flex:none}
+#scoreDetailBody{padding:12px;max-height:360px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(prefers-reduced-motion:reduce){#scoreToggle .chevron{transition:none}}
+
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="eyebrow">王者荣耀 · 五路随机阵容</div><h1>峡谷分路罗盘</h1></div>
+  <button type="button" id="openPools">英雄池</button>
+</header>
+<div class="layout">
+  <div class="left-column">
+  <section class="panel stage" aria-label="分路转盘">
+    <div class="wheel-wrap">
+    <svg viewBox="0 0 440 440" aria-hidden="true">
+      <defs>
+        <linearGradient id="brass" x2="1" y2="1"><stop stop-color="#ffe0a1"/><stop offset=".45" stop-color="#a86b3d"/><stop offset="1" stop-color="#edbc76"/></linearGradient>
+        <radialGradient id="shade"><stop stop-color="#0e182a" stop-opacity=".64"/><stop offset="1" stop-color="#0e182a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="220" cy="220" r="207" fill="#0a1422" stroke="url(#brass)" stroke-width="2"/>
+      <circle cx="220" cy="220" r="199" fill="none" stroke="#6f5747"/>
+      <g id="ticks"></g><g id="rotor"></g>
+      <circle cx="220" cy="220" r="34" fill="#132236" stroke="url(#brass)" stroke-width="2"/>
+      <circle cx="220" cy="220" r="27" fill="none" stroke="#8f7053"/>
+      <path d="M220 195l5 20 20 5-20 5-5 20-5-20-20-5 20-5z" fill="url(#brass)"/>
+      <circle cx="220" cy="220" r="4" fill="#192639"/>
+      <path d="M207 12h26l-13 36z" fill="url(#brass)" stroke="#ffe6ab" stroke-width="1.5"/>
+    </svg>
+    <div id="bondFx" class="bond-fx" hidden aria-hidden="true">
+      <canvas id="bondCanvas"></canvas>
+      <div class="fx-copy"><span id="fxGrade"></span><strong id="fxName"></strong><small id="fxMembers"></small></div>
+    </div>
+    </div>
+    <div class="result" aria-live="polite" aria-atomic="true">
+      <span id="resultLane" class="muted"></span>
+      <strong id="resultHero"></strong>
+      <small id="fitReason"></small>
+    </div>
+    <div class="actions"><button type="button" class="primary" id="spin">转动转盘</button><button type="button" id="reset">清零</button></div>
+  </section>
+    <section id="scorePanel" class="panel score-panel" aria-labelledby="scoreTitle">
+      <div class="head"><h2 id="scoreTitle">本轮阵容总评分</h2><small id="scoreState">阵容构建中</small></div>
+      <div class="score-main">
+        <div class="score-copy">
+          <div class="score-number"><strong id="scoreValue">—</strong><span> / 100</span></div>
+          <div id="scoreLabel">抽满五路后揭晓</div>
+          <div id="scoreDelta" hidden></div>
+        </div>
+        <svg class="score-ring" viewBox="0 0 112 112" aria-hidden="true">
+          <circle cx="56" cy="56" r="46" fill="none" stroke="#2b3b4d" stroke-width="6"/>
+          <circle id="scoreArc" cx="56" cy="56" r="46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="289.0265" stroke-dashoffset="289.0265" transform="rotate(-90 56 56)"/>
+          <circle cx="56" cy="56" r="35" fill="#152638" stroke="#3b4a5b"/>
+          <text id="scoreGrade" x="56" y="64" text-anchor="middle" font-size="27" font-weight="750" fill="currentColor">—</text>
+        </svg>
+      </div>
+      <div class="score-breakdown">
+        <button type="button" id="scoreToggle" aria-expanded="false" aria-controls="scoreDropdown">查看评分明细 <span class="breakdown-sub">能力＋强度＋羁绊</span><span class="chevron" aria-hidden="true">⌄</span></button>
+      </div>
+      <div id="scoreHint" class="score-hint" aria-live="polite">完成抽取后显示阵容评价与短板。</div>
+    </section>
+  </div>
+  <section class="panel lineup-panel" aria-labelledby="lineupTitle">
+    <div class="head"><h2 id="lineupTitle">本轮阵容</h2><small id="progress">0 / 5</small></div>
+    <div id="slots"></div>
+
+    <section class="composition" aria-labelledby="bondTitle">
+      <div class="head"><h2 id="bondTitle">阵容羁绊</h2><small id="bondCount">0 组激活</small></div>
+      <div id="bondList" aria-live="polite"></div>
+      <div class="bond-guide">
+        <button type="button" id="bondToggle" aria-expanded="false" aria-controls="bondDropdown">查看全部12组羁绊 <span class="chevron" aria-hidden="true">⌄</span></button>
+      </div>
+    </section>
+    <section class="composition" aria-labelledby="fitTitle">
+      <div class="head"><h2 id="fitTitle">阵容覆盖</h2><small id="coverageCount"></small></div>
+      <div id="coverage"></div>
+    </section>
+  </section>
+</div>
+<footer>新增22项副分路采用暂定评级，未核实能力不列入词条。光信仅开放发育路新增形态；对抗路仍保留光信、暗信。<br>每个英雄按分路/形态最多3点能力预算（满值1，半值0.5；待核与阵容派生混伤不计）。英雄下方为词条：绿色满值、<span style="color:#d6b26a">黄色 ½</span> 为已确认但能力受限（计半个）。<span style="color:#ffffff;font-weight:750">亮白色「真伤」</span> 表示附带真实伤害，不计入法伤。控制台可运行 <code>simulate(1000)</code>。</footer>
+<dialog id="pools" aria-labelledby="poolTitle">
+  <div class="head"><h2 id="poolTitle">分路英雄池</h2><button type="button" id="closePools">关闭</button></div>
+  <div id="poolList"></div>
+</dialog>
+</main>
+<div id="bondDropdown" class="bond-dropdown" hidden aria-label="全部羁绊">
+  <div class="dropdown-head"><strong>全部12组羁绊</strong><button type="button" id="bondClose" aria-label="关闭羁绊列表">×</button></div>
+  <div id="bondGuide" tabindex="0" aria-label="羁绊列表，可滚动查看"></div>
+</div>
+<div id="scoreDropdown" class="bond-dropdown score-dropdown" hidden aria-label="评分明细">
+  <div class="dropdown-head"><strong>本轮阵容评分明细</strong><button type="button" id="scoreClose" aria-label="关闭评分明细">×</button></div>
+  <div class="score-detail" id="scoreDetailBody" tabindex="0" aria-label="评分明细，可滚动查看">
+          <div class="score-line"><span>① 阵容能力（满分80）</span><strong id="scoreAbility">— / 80</strong></div>
+          <div class="score-bar"><i id="abilityBar"></i></div>
+          <div id="scoreCoverageExplain" class="score-explain">五项核心能力比五项辅助能力更重要。</div>
+          <div class="score-line"><span>② 英雄强度（满分20）</span><strong id="scoreStrength">— / 20</strong></div>
+          <div class="score-bar strength"><i id="strengthBar"></i></div>
+          <div class="score-explain">按五位英雄的T度基础权重计算。</div>
+          <div class="score-line score-bonus"><span>③ 羁绊奖励</span><strong id="scoreBonus">—</strong></div>
+          <div class="score-explain">每组S级羁绊 +3分，A级 +1.5分。</div>
+          <div class="score-calc">
+            <div id="scoreCap" class="muted" hidden>总分超过100，按100计。</div>
+            <div class="score-line score-final-line"><span>最终评分（①＋②＋③）</span><strong id="scoreFinal">—</strong></div>
+          </div>
+          <div class="score-explain">三项得分直接相加，最高100分，保留一位小数。等级按以下分数门槛判定，不代表实战胜率。</div>
+          <div class="score-thresholds" aria-label="最终评分对应等级">
+            <span class="rank-s">S ≥95</span><span class="rank-a">A ≥88</span><span class="rank-b">B ≥82</span><span class="rank-c">C ≥79</span><span>D &lt;79</span>
+          </div>
+        </div>
+</div>
+<script>
+/* ================================================================
+   一、十项阵容评价词条（冻结）
+   ================================================================ */
+const TAGS = [
+  {n:"承伤", core:true,  d:"能在正面站住、承受伤害，为队友创造空间"},
+  {n:"开团", core:true,  d:"能主动逼战、先手留人，把团战拖进自己的节奏"},
+  {n:"反手", core:true,  d:"能应对敌方进攻：打断突进、化解连招、反手留人"},
+  {n:"保护", core:true,  d:"能给队友护盾、治疗、解控或救援"},
+  {n:"输出", core:true,  d:"能在较长的团战中稳定输出，不含一套带走型"},
+  {n:"爆发", core:false, d:"能在短窗口内秒杀或刷新收割残血"},
+  {n:"消耗", core:false, d:"能在开团前从远距离压低对方状态"},
+  {n:"推进", core:false, d:"清线守塔、磨塔施压、打龙抢资源"},
+  {n:"转线", core:false, d:"能跨图或高速转线，制造局部人数差"},
+  {n:"混伤", core:false, derived:true, d:"阵容同时具备物理与法术核心来源，由系统推导"}
+];
+const N_TAGS = TAGS.length;
+const TAG_INDEX = Object.fromEntries(TAGS.map((t, i) => [t.n, i]));
+const MIXED_IDX = TAG_INDEX["混伤"];
+const CORE_MASK = TAGS.reduce((m, t, i) => t.core ? m | (1<<i) : m, 0);
+const EXTRA_MASK = TAGS.reduce((m, t, i) => !t.core ? m | (1<<i) : m, 0);
+
+/* ================================================================
+   二、英雄词条（字符串 DSL） 词条名 / 词条名:0.5 / 词条名:?
+   ================================================================ */
+const HERO_DATA = {
+  "项羽":"承伤 开团 反手", "哪吒":"开团 转线 承伤:0.5", "关羽":"开团 反手 转线",
+  "李信":"消耗 推进 转线:0.5", "夏侯惇":"承伤 反手 开团", "吕布":"开团 输出",
+  "心魔六耳":"开团 爆发 反手:0.5", "白起":"承伤 开团 反手", "芈月":"输出 转线",
+  "亚瑟":"承伤 反手", "司空震":"输出 爆发 反手:0.5", "猪八戒":"承伤 开团 反手",
+  "影":"输出 爆发 反手:0.5 ",
+  "曹操":"承伤 输出", "元歌":"爆发 开团:0.5", "马超":"输出 转线",
+  "亚连":"输出 开团", "梦奇":"承伤 消耗", "杨戬":"爆发 反手",
+  "钟无艳":"承伤 反手 开团:0.5", "达摩":"开团 反手", "蚩奼":"输出 爆发:0.5",
+  "花木兰":"开团 爆发", "老夫子":"承伤 反手 输出 推进", "夏洛特":"输出 反手",
+  "狂铁":"承伤 开团 反手:0.5", "东皇太一":"承伤 反手 开团", "程咬金":"承伤 转线 开团:0.5 反手:0.5",
+  "蒙恬":"承伤 推进 输出:0.5", "姬小满":"开团 反手:0.5 爆发", "孙策":"开团 转线 反手:0.5",
+  "盘古":"反手 输出:0.5",
+  "刀锋宝贝":"爆发 转线", "赵云":"开团 爆发 反手:0.5", "云缨":"开团 输出 反手:0.5",
+  "暃":"爆发 转线", "李白":"爆发 消耗", "韩信":"转线 推进",
+  "孙悟空":"爆发 开团", "宫本武藏":"爆发 开团", "大司命":"输出 转线",
+  "雅典娜":"爆发 转线", "阿古朵":"推进 承伤 保护:0.5", "裴擒虎":"推进 消耗",
+  "李元芳":"推进 爆发", "司马懿":"爆发 反手", "刘备":"推进 承伤",
+  "铠":"爆发 承伤", "阿轲":"爆发 转线", "橘右京":"消耗:0.5 反手",
+  "百里玄策":"开团 爆发", "澜":"输出 爆发", "娜可露露":"爆发 输出:0.5",
+  "曜":"爆发 反手:0.5", "镜":"爆发 开团:0.5", "露娜":"输出 开团:0.5",
+  "云中君":"转线 爆发 开团:0.5 反手:0.5",
+  "元流之子（刺客）":"爆发 转线 反手:0.5 开团:0.5",
+  "典韦":"输出 反手:0.5", "兰陵王":"爆发 开团",
+  "大乔":"转线 保护", "女娲":"消耗 推进 转线 反手:0.5", "海月":"消耗 反手",
+  "甄姬":"反手 消耗 推进:0.5", "王昭君":"反手 推进", "安琪拉":"爆发 推进 反手:0.5",
+  "小乔":"消耗 爆发 反手:0.5", "武则天":"反手 开团", "诸葛亮":"爆发 消耗:0.5",
+  "王维":"消耗 反手 ",
+  "嫦娥":"输出", "沈梦溪":"消耗 转线", "妲己":"爆发 反手",
+  "西施":"开团 消耗 反手:0.5", "金蝉":"反手 保护", "扁鹊":"保护 消耗 输出",
+  "上官婉儿":"爆发 开团:0.5", "嬴政":"消耗 推进", "弈星":"反手 消耗 开团:0.5",
+  "貂蝉":"输出", "杨玉环":"保护 反手", "不知火舞":"开团 消耗 爆发",
+  "姜子牙":"消耗 反手", "元流之子（法师）":"输出 反手",
+  "干将莫邪":"消耗 爆发 反手:0.5", "周瑜":"推进 输出 反手:0.5", "高渐离":"输出 开团:0.5",
+  "海诺":"消耗 转线:0.5", "米莱狄":"推进 消耗",
+  "黄忠":"输出 推进", "百里守约":"消耗 爆发", "莱西奥":"输出 爆发:0.5",
+  "后羿":"输出 开团", "虞姬":"输出 反手", "敖隐":"输出 爆发",
+  "元流之子（射手）":"输出 爆发", "艾琳":"输出",
+  "孙权":"输出 爆发:0.5 反手:0.5", "苍":"输出 转线:0.5 反手:0.5",
+  "戈娅":"输出 转线:0.5 开团:0.5", "马可波罗":"消耗 输出", "伽罗":"输出 消耗 反手:0.5",
+  "卢雅那":"输出 反手 转线:0.5", "狄仁杰":"输出 反手",
+  "鲁班七号":"输出 推进 反手:0.5", "孙尚香":"爆发 输出 消耗:0.5", "公孙离":"输出 转线:0.5",
+  "蒙犽":"输出 转线:0.5",
+  "少司缘":"保护 反手", "盾山":"保护 开团 反手:0.5",
+  "元流之子（辅助）":"保护 反手:0.5 转线:0.5",
+  "鲁班大师":"开团 保护 反手:0.5", "朵莉亚":"保护 反手:0.5", "墨子":"消耗 反手",
+  "大禹":"保护 开团 反手 转线", "苏烈":"承伤 开团",
+  "太乙真人":"保护 开团 反手:0.5", "张飞":"承伤 保护 开团 反手",
+  "瑶":"保护 反手:0.5", "桑启":"保护 转线:0.5", "蔡文姬":"保护 反手",
+  "张良":"反手 消耗:0.5 开团", "牛魔":"承伤 保护 开团", "刘禅":"推进 开团 反手:0.5",
+  "廉颇":"承伤 开团 反手", "钟馗":"开团 反手:0.5", "刘邦":"保护 转线",
+  "空空儿":"保护 开团 反手", "元流之子（坦克）":"承伤 开团:0.5 反手:0.5",
+  "庄周":"保护 反手:0.5", "鬼谷子":"开团 转线 反手:0.5", "孙膑":"保护 反手 转线",
+  "赵怀真":"反手 开团", "明世隐":"保护"
+};
+
+const LANE_OVERRIDE = {
+  "项羽":    {"游走":"保护 开团 反手 承伤"},
+  "东皇太一": {"游走":"保护 反手 承伤 开团"},
+  "李元芳":  {"发育路":"输出 爆发 推进"},
+  "大乔":    {"游走":"保护 转线"},
+  "杨玉环":  {"游走":"保护 反手"}
+};
+
+/* 多形态：各自独立评估；抽取时按英雄身份合并权重 */
+const HERO_FORMS = {
+  "李信": {"光信":"消耗 推进", "暗信":"转线 输出 推进"},
+  "梦奇": {"物梦奇":"承伤 输出", "法梦奇":"承伤 消耗"}
+};
+
+/* ================================================================
+   三、伤害数据库（显式，三层查找，缺失即报错）
+   查找顺序：名字#形态 → 名字@分路 → 名字
+   ================================================================ */
+const DAMAGE_DB = {
+  "物理":   {type:"物理", power:"core"},
+  "法术":   {type:"法术", power:"core"},
+  "物理微": {type:"物理", power:"minor"},
+  "法术微": {type:"法术", power:"minor"},
+  "无":     {type:"无",   power:"none"}
+};
+
+/* 附带真实伤害的英雄（不计为法伤，单独字段记录） */
+const TRUE_DAMAGE = new Set([
+  "吕布","貂蝉","马可波罗","典韦","夏侯惇","蚩奼",
+  "哪吒","杨戬","司马懿","海月","敖隐","张良"
+]);
+
+const DAMAGE_BASE = {
+  "项羽":"物理", "哪吒":"物理", "关羽":"物理", "李信":"物理", "夏侯惇":"物理",
+  "吕布":"物理", "心魔六耳":"物理", "白起":"物理", "芈月":"法术", "亚瑟":"物理",
+  "司空震":"法术", "猪八戒":"物理", "影":"物理", "曹操":"物理", "元歌":"物理",
+  "马超":"物理", "亚连":"物理", "梦奇":"物理", "杨戬":"物理", "钟无艳":"物理",
+  "达摩":"物理", "蚩奼":"物理", "花木兰":"物理", "老夫子":"物理", "夏洛特":"物理",
+  "狂铁":"物理", "东皇太一":"法术", "程咬金":"物理", "蒙恬":"物理", "姬小满":"物理",
+  "孙策":"物理", "盘古":"物理",
+  "刀锋宝贝":"物理", "赵云":"物理", "云缨":"物理", "暃":"物理", "李白":"物理",
+  "韩信":"物理", "孙悟空":"物理", "宫本武藏":"物理", "大司命":"物理",
+  "雅典娜":"物理", "阿古朵":"物理", "裴擒虎":"物理", "李元芳":"物理",
+  "司马懿":"法术", "刘备":"物理", "铠":"物理", "阿轲":"物理", "橘右京":"物理",
+  "百里玄策":"物理", "澜":"物理", "娜可露露":"物理", "曜":"物理", "镜":"物理",
+  "露娜":"法术", "云中君":"物理", "元流之子（刺客）":"物理", "典韦":"物理",
+  "兰陵王":"物理",
+  "大乔":"法术", "女娲":"法术", "海月":"法术", "甄姬":"法术", "王昭君":"法术",
+  "安琪拉":"法术", "小乔":"法术", "武则天":"法术", "诸葛亮":"法术", "王维":"法术",
+  "嫦娥":"法术", "沈梦溪":"法术", "妲己":"法术", "西施":"法术", "金蝉":"法术",
+  "扁鹊":"法术", "上官婉儿":"法术", "嬴政":"法术", "弈星":"法术", "貂蝉":"法术",
+  "杨玉环":"法术", "不知火舞":"法术", "姜子牙":"法术", "元流之子（法师）":"法术",
+  "干将莫邪":"法术", "周瑜":"法术", "高渐离":"法术", "海诺":"法术", "米莱狄":"法术",
+  "黄忠":"物理", "百里守约":"物理", "莱西奥":"物理", "后羿":"物理", "虞姬":"物理",
+  "敖隐":"物理", "元流之子（射手）":"物理", "艾琳":"法术", "孙权":"物理",
+  "苍":"物理", "戈娅":"物理", "马可波罗":"物理", "伽罗":"物理", "卢雅那":"物理",
+  "狄仁杰":"物理", "鲁班七号":"物理", "孙尚香":"物理", "公孙离":"物理", "蒙犽":"物理",
+  "少司缘":"法术微", "盾山":"物理微", "元流之子（辅助）":"法术微",
+  "鲁班大师":"物理微", "朵莉亚":"法术微", "墨子":"法术微", "大禹":"物理微",
+  "苏烈":"物理微", "太乙真人":"法术微", "张飞":"物理微", "瑶":"法术微",
+  "桑启":"法术微", "蔡文姬":"法术微", "张良":"法术微", "牛魔":"物理微",
+  "刘禅":"物理微", "廉颇":"物理微", "钟馗":"法术微", "刘邦":"法术微",
+  "空空儿":"物理微", "元流之子（坦克）":"物理微", "庄周":"法术微",
+  "鬼谷子":"法术微", "孙膑":"法术微", "赵怀真":"物理微", "明世隐":"法术微"
+};
+
+const DAMAGE_BY_LANE = {
+  "项羽@游走":"物理微",
+  "东皇太一@游走":"法术微",
+  "李元芳@发育路":"物理",
+  "大乔@游走":"法术微",
+  "杨玉环@游走":"法术微",
+  "墨子@游走":"法术微"
+};
+
+const DAMAGE_BY_FORM = {
+  "李信#光信":"物理",
+  "李信#暗信":"物理",
+  "梦奇#物梦奇":"物理",
+  "梦奇#法梦奇":"法术"
+};
+
+function damageProfile(name, laneKey, label) {
+  const formKey = label ? `${name}#${label}` : null;
+  const lk = `${name}@${laneKey}`;
+  const category =
+    (formKey ? DAMAGE_BY_FORM[formKey] : null) ||
+    DAMAGE_BY_LANE[lk] ||
+    DAMAGE_BASE[name];
+
+  if (!category) {
+    throw new Error(
+      `伤害数据库缺少记录：${name}${label ? " #" + label : ""} @${laneKey}。` +
+      `请补充 DAMAGE_BY_FORM["${formKey || "—"}"] / DAMAGE_BY_LANE["${lk}"] / DAMAGE_BASE["${name}"]`
+    );
+  }
+  const rec = DAMAGE_DB[category];
+  if (!rec) throw new Error(`伤害类别「${category}」未在 DAMAGE_DB 中定义（${name}）`);
+
+  return {
+    type: rec.type,
+    power: rec.power,
+    trueDmg: TRUE_DAMAGE.has(name)
+  };
+}
+
+/* ================================================================
+   四、备注（仅显示，不参与评分）
+   ================================================================ */
+const NOTES = {
+  "影": "大招可用时死亡可触发自身复活。自身复活≠团队复活，不能承担稳定正面前排。承伤判定仍待客户端确认。",
+  "王维": "被动印记抵伤，一技能区域持续法伤，二技能水流击退并分叉追击。大招飞行距离与本体状态待国服原文确认，转线为暂定。",
+  "海诺": "远程形态持续标记消耗，近战形态回复；大招位置及状态回溯，受此前记录点限制。防御塔回溯属防守机制，不等于拆塔。",
+  "程咬金": "S43 正式服实装大招期间一技能落地击飞及比例撞击伤害，受大招持续时间、技能冷却、落点命中限制。",
+  "嫦娥": "S36 已移除旧版法力抵挡伤害机制，S43 进一步调整强化普攻、法力回复、减速与技能循环。",
+  "大禹": "重做：布置鼎提供视野与战略位置可自身传送；友方回复；二技能范围击飞；大招远距离砸鼎控制。自身传送≠全队传送。",
+  "空空儿": "临时夺取敌方装备并分配给附近队友（非永久删除）；具分身、位移及换位；大招范围击退与牵引。",
+  "元流之子（辅助）": "强化普攻敌友弹射；施法台提供视野、远程攻击与施法距离增益；共享护盾。团队加速≠跨图传送。",
+  "元流之子（刺客）": "S43 正式服上线。大招突进短暂无选中，终点击退。不可选中≠霸体。多段位移受流资源限制。",
+  "卢雅那": "大招致盲限制敌方普攻伤害，并影响部分方向型技能飞行物。致盲≠沉默≠压制。",
+  "孙权": "攻击叠印记并降低对应敌人对自身伤害，满层解锁大招。个人自保与拉扯≠团队保护。",
+  "蚩奼": "守御/攻战/超杀形态；物理伤害+真实伤害。真伤不计为法术。",
+  "云中君": "4 级后跨地形飞行；大招卷起目标并落地范围击飞。飞行状态不免疫控制。",
+  "朵莉亚": "水域回复+抗减速，位移造水为队友回复，大招刷新队友冷却中的关键技能。收益受搭档限制。",
+  "瑶": "受硬控触发鹿灵自保；大招附身单个队友提供真实护盾。护盾只保护核心，不能替代独立正面前排。",
+  "李信": "光形态远程蓄力范围伤害守线；暗形态高速移动普攻续航与单带。两形态不能同时兑现全部功能。形态选择概率暂未按真实玩法细化。",
+  "梦奇": "质量影响属性与移动，护盾、远程消耗及环形飞行进场。物理与法术路线分别建模。",
+  "扁鹊": "S44正式服资料记录持续毒印、毒球击飞及有限次数复活阵亡队友；复活的触发与后续版本细节待核，不等同稳定战中即时救援。"
+};
+
+/* ================================================================
+   五、构建
+   ================================================================ */
+const PHYS_BIT = 1 << 10;
+const MAGIC_BIT = 1 << 11;
+
+function parseSpec(spec, heroName) {
+  let full = 0, half = 0, unv = 0;
+  for (const tok of spec.trim().split(/\s+/).filter(Boolean)) {
+    const [name, value = "1"] = tok.split(":");
+    const i = TAG_INDEX[name];
+    if (i === undefined) throw new Error(`「${heroName}」未知词条「${name}」`);
+    if (TAGS[i].derived) throw new Error(`「${heroName}」不能手写推导词条「${name}」`);
+    const bit = 1 << i;
+    if (value === "1") {
+      if (full & bit) throw new Error(`「${heroName}」词条「${name}」重复`);
+      full |= bit;
+    } else if (value === "0.5") {
+      if ((full | half) & bit) throw new Error(`「${heroName}」词条「${name}」重复`);
+      half |= bit;
+    } else if (value === "?") {
+      if ((full | half | unv) & bit) throw new Error(`「${heroName}」词条「${name}」重复`);
+      unv |= bit;
+    } else {
+      throw new Error(`「${heroName}」未知分值「${value}」`);
+    }
+  }
+  return {full, half, unv};
+}
+function packMask(mask) {
+  let p = 0;
+  for (let i = 0; i < N_TAGS; i++) if (mask & (1 << i)) p |= 1 << (i * 3);
+  return p;
+}
+
+const LANES = ["对抗路","打野","中路","发育路","游走"];
+const WEIGHTS = [1.8,1.8,1.6,1.4,1.2,1.0];
+/* 梯队与数值权重独立存储；保持旧版候选遍历顺序，避免同分搜索顺序变化。 */
+const TIER_BY_LANE = [
+  {
+    "项羽": 2,
+    "哪吒": 1,
+    "关羽": 0,
+    "李信": 2,
+    "夏侯惇": 1,
+    "吕布": 3,
+    "心魔六耳": 2,
+    "白起": 2,
+    "芈月": 2,
+    "亚瑟": 3,
+    "司空震": 3,
+    "猪八戒": 2,
+    "影": 2,
+    "曹操": 2,
+    "元歌": 2,
+    "马超": 2,
+    "亚连": 3,
+    "梦奇": 3,
+    "杨戬": 3,
+    "钟无艳": 3,
+    "达摩": 3,
+    "蚩奼": 3,
+    "花木兰": 3,
+    "老夫子": 4,
+    "夏洛特": 3,
+    "狂铁": 3,
+    "东皇太一": 4,
+    "程咬金": 5,
+    "蒙恬": 4,
+    "姬小满": 4,
+    "孙策": 4,
+    "盘古": 5
+  },
+  {
+    "刀锋宝贝": 2,
+    "赵云": 1,
+    "心魔六耳": 3,
+    "云缨": 2,
+    "暃": 1,
+    "李白": 2,
+    "韩信": 3,
+    "孙悟空": 3,
+    "宫本武藏": 3,
+    "猪八戒": 3,
+    "大司命": 3,
+    "雅典娜": 2,
+    "阿古朵": 1,
+    "裴擒虎": 0,
+    "马超": 1,
+    "李元芳": 3,
+    "司马懿": 3,
+    "刘备": 3,
+    "铠": 3,
+    "梦奇": 3,
+    "杨戬": 3,
+    "阿轲": 3,
+    "橘右京": 3,
+    "百里玄策": 3,
+    "澜": 3,
+    "娜可露露": 4,
+    "曜": 3,
+    "镜": 0,
+    "露娜": 3,
+    "云中君": 5,
+    "元流之子（刺客）": 4,
+    "典韦": 4,
+    "兰陵王": 5,
+    "盘古": 5
+  },
+  {
+    "大乔": 0,
+    "女娲": 1,
+    "海月": 0,
+    "甄姬": 2,
+    "王昭君": 2,
+    "安琪拉": 3,
+    "小乔": 2,
+    "武则天": 2,
+    "诸葛亮": 2,
+    "王维": 2,
+    "嫦娥": 2,
+    "沈梦溪": 1,
+    "妲己": 3,
+    "西施": 2,
+    "金蝉": 4,
+    "扁鹊": 3,
+    "上官婉儿": 3,
+    "嬴政": 3,
+    "弈星": 4,
+    "貂蝉": 3,
+    "杨玉环": 3,
+    "不知火舞": 2,
+    "姜子牙": 4,
+    "元流之子（法师）": 4,
+    "干将莫邪": 4,
+    "周瑜": 4,
+    "高渐离": 4,
+    "海诺": 4,
+    "米莱狄": 5
+  },
+  {
+    "黄忠": 2,
+    "百里守约": 2,
+    "莱西奥": 2,
+    "后羿": 2,
+    "虞姬": 3,
+    "敖隐": 1,
+    "元流之子（射手）": 0,
+    "艾琳": 2,
+    "孙权": 2,
+    "李元芳": 3,
+    "苍": 2,
+    "戈娅": 1,
+    "马可波罗": 3,
+    "伽罗": 4,
+    "卢雅那": 3,
+    "狄仁杰": 3,
+    "鲁班七号": 2,
+    "司空震": 3,
+    "孙尚香": 3,
+    "公孙离": 1,
+    "蚩奼": 3,
+    "蒙犽": 3
+  },
+  {
+    "项羽": 2,
+    "少司缘": 2,
+    "大乔": 1,
+    "盾山": 0,
+    "元流之子（辅助）": 0,
+    "鲁班大师": 1,
+    "朵莉亚": 3,
+    "墨子": 2,
+    "大禹": 2,
+    "苏烈": 2,
+    "太乙真人": 2,
+    "张飞": 2,
+    "瑶": 3,
+    "桑启": 3,
+    "蔡文姬": 3,
+    "张良": 3,
+    "牛魔": 3,
+    "刘禅": 3,
+    "廉颇": 3,
+    "钟馗": 3,
+    "刘邦": 3,
+    "杨玉环": 3,
+    "空空儿": 4,
+    "元流之子（坦克）": 4,
+    "庄周": 4,
+    "东皇太一": 4,
+    "鬼谷子": 3,
+    "孙膑": 4,
+    "赵怀真": 4,
+    "明世隐": 5
+  }
+];
+/* 2026-12-08：分路扩充终审建议，22项试收录；原分路顺序不变。
+   未核能力以 ? 显示、不计分。分路形态配置只覆盖指定位置。 */
+const LANE_ADDITIONS = [{"name":"哪吒","lane":"打野","tier":2,"spec":"承伤:0.5 开团 爆发:0.5 推进:0.5 转线","damage":"物理","forms":null,"note":"保留开团、转线满值与承伤、爆发半值；按三点预算评估。"},{"name":"夏侯惇","lane":"打野","tier":3,"spec":"承伤 开团 反手  推进:0.5","damage":"物理","forms":null,"note":"肉野坦克路线，独立保留承伤、开团、反手满值；输出待核。"},{"name":"李信","lane":"发育路","tier":3,"spec":" 输出:0.5 爆发:0.5 消耗 推进","damage":"物理","forms":["光信"],"note":"仅开放光信；输出与爆发半值是有条件的战术估计，不代表传统持续普攻射手。"},{"name":"诸葛亮","lane":"打野","tier":3,"spec":" 输出:0.5 爆发 消耗:0.5 推进:0.5 ","damage":"法术","forms":null,"note":"保留爆发满值；输出、资源推进半值是条件性判断；反手和转线待核。"},{"name":"墨子","lane":"中路","tier":4,"spec":"开团:0.5 反手 输出:0.5 爆发:0.5 消耗 推进:0.5","damage":"法术","forms":null,"note":"中路法装而非游走功能装；长距离炮击和反手为主要能力。"},{"name":"廉颇","lane":"对抗路","tier":4,"spec":"承伤 开团 反手 输出:0.5 爆发:0.5 推进:0.5","damage":"物理","forms":null,"note":"坦边/半肉路线，承伤、开团、反手为主要能力。"},{"name":"刘邦","lane":"对抗路","tier":4,"spec":"承伤:0.5 开团:0.5 反手:0.5 保护 输出:0.5 爆发:0.5 推进 转线","damage":"法术","forms":null,"note":"清线分带、传送保护为主要能力；其余半值依出装和时机。"},{"name":"大司命","lane":"对抗路","tier":4,"spec":"承伤:0.5 开团:0.5  输出 爆发:0.5 推进:0.5 转线","damage":"物理","forms":null,"note":"保留持续输出、地形转线，边路抗伤及开团半值；反手待核。"},{"name":"铠","lane":"对抗路","tier":3,"spec":"承伤:0.5 开团:0.5 反手:0.5 输出:0.5 爆发 推进:0.5","damage":"物理","forms":null,"note":"半肉或爆发边路，承伤半值与打野原满值不自动继承。"},{"name":"张良","lane":"中路","tier":4,"spec":"开团 反手 输出:0.5 爆发:0.5 消耗:0.5 推进","damage":"法术","forms":null,"note":"原游走开团满值源于稳定压制；中路仍有先手留人能力，保留满值。张良真实伤害有历史官方及近期技能页佐证，另列全身份修正，避免误改旧条目。"},{"name":"赵怀真","lane":"打野","tier":4,"spec":"承伤:0.5 开团:0.5 反手 输出:0.5 爆发:0.5 推进:0.5","damage":"物理","forms":null,"note":"新增推荐：11月16日及12月3日打野观察均收录，后者明确指出弱势；采用低权重，能力仍为候选。"},{"name":"元流之子（坦克）","lane":"打野","tier":4,"spec":" 开团:0.5 反手:0.5    ","damage":"物理微","forms":null,"note":"新增推荐：11月16日打野榜明确列元坦为T4作者梯队，9月亦出现；按用户要求调整为T4试收录。伤害核心/微量未核实，工程上暂按微量，不将未知输出计分。"},{"name":"元流之子（坦克）","lane":"对抗路","tier":3,"spec":"承伤:0.5 开团:0.5 反手:0.5    推进:0.5","damage":"物理微","forms":null,"note":"坦边收录；主要物理，但核心/微量未确定，工程上保守采用物理微，三项未知能力仍待核。"},{"name":"杨玉环","lane":"打野","tier":5,"spec":"承伤:0.5 开团:0.5 反手:0.5 保护 输出:0.5 爆发:0.5 消耗:0.5 推进:0.5","damage":"法术微","forms":null,"note":"按历史肉野/功能野方向试收录；伤害占比未核实，暂采用法术微，不让肉装法师自动满足核心混伤。法核路线另待证据。"},{"name":"孙策","lane":"打野","tier":4,"spec":"承伤:0.5 开团 反手:0.5 输出:0.5 爆发 推进:0.5 转线","damage":"物理","forms":null,"note":"船的开团、转线机制和爆发为候选；刷野效率和当前装备尚缺实测。"},{"name":"橘右京","lane":"对抗路","tier":4,"spec":"承伤:0.5 开团:0.5 反手 输出:0.5 爆发 消耗:0.5 推进:0.5","damage":"物理","forms":null,"note":"半肉边路、反手与爆发为战术重点，评级暂定。"},{"name":"嫦娥","lane":"打野","tier":4,"spec":"开团:0.5 反手:0.5 输出 爆发:0.5 消耗:0.5 推进:0.5 ","damage":"法术","forms":null,"note":"按用户要求移除承伤词条；其余候选能力保持不变，转线待核。"},{"name":"海诺","lane":"对抗路","tier":4,"spec":"承伤:0.5 开团:0.5 反手:0.5 输出 爆发:0.5 消耗 推进:0.5 转线:0.5","damage":"法术","forms":null,"note":"半肉边路、持续输出和消耗，非稳定主坦。"},{"name":"王昭君","lane":"游走","tier":4,"spec":"开团:0.5 反手   消耗 推进:0.5","damage":"法术微","forms":null,"note":"低经济游走的稳定输出与爆发未有足够依据，保留待核；反手与消耗主要。鬼昭不允许双游走。"},{"name":"金蝉","lane":"游走","tier":4,"spec":"开团:0.5 反手    消耗:0.5 推进:0.5","damage":"法术微","forms":null,"note":"低经济输出与爆发待核，当前团队减伤具体条件亦未核；不提前计入保护。"},{"name":"姜子牙","lane":"游走","tier":4,"spec":"开团:0.5 反手   消耗 推进:0.5","damage":"法术微","forms":null,"note":"低经济稳定输出与爆发待核；远程反手消耗为主要职责。"},{"name":"甄姬","lane":"游走","tier":4,"spec":"开团:0.5 反手   消耗 推进:0.5","damage":"法术微","forms":null,"note":"低经济稳定输出与爆发待核，反手、消耗为主要职责。"}];
+const FORMS_BY_LANE = Object.create(null);
+const NOTES_BY_LANE = Object.create(null);
+for (const a of LANE_ADDITIONS) {
+  const lane=LANES.indexOf(a.lane), lk=`${a.name}@${a.lane}`;
+  if(lane<0 || Object.hasOwn(TIER_BY_LANE[lane],a.name)) throw Error("重复或非法新增分路："+lk);
+  TIER_BY_LANE[lane][a.name]=a.tier;
+  (LANE_OVERRIDE[a.name] ??= {})[a.lane]=a.spec;
+  DAMAGE_BY_LANE[lk]=a.damage;
+  NOTES_BY_LANE[lk]="新增副分路 · 暂定评级。"+a.note;
+  if(a.forms) {
+    FORMS_BY_LANE[lk]=Object.fromEntries(a.forms.map(label=>[label,a.spec]));
+    if(a.forms.some(label=>!Object.hasOwn(HERO_FORMS[a.name]||{},label))) throw Error("未知形态："+lk);
+  }
+}
+const HERO_ORDER = TIER_BY_LANE.map(m => Object.keys(m));
+const GROUPS = HERO_ORDER.map((names, lane) =>
+  WEIGHTS.map((_, tier) => names.filter(name => TIER_BY_LANE[lane][name] === tier).join(" "))
+);
+
+/* 三满值预算：各分路/形态独立评估；满值1、半值0.5、待核0。
+   仅修订超出预算的条目，原研究数据保留作为审计来源。 */
+const TAG_BUDGET_OVERRIDES = {
+  "老夫子@对抗路": "承伤:0.5 反手:0.5 输出 推进",
+  "廉颇@对抗路": "承伤 开团 反手",
+  "刘邦@对抗路": "承伤:0.5 保护:0.5 转线",
+  "大司命@对抗路": "承伤:0.5 输出 推进:0.5 转线 ",
+  "铠@对抗路": "承伤:0.5 开团:0.5 反手:0.5 输出:0.5 爆发",
+  "橘右京@对抗路": "反手 输出:0.5 爆发 消耗:0.5",
+  "海诺@对抗路": "承伤:0.5 输出 消耗 转线:0.5",
+  "哪吒@打野": "承伤:0.5 开团 爆发:0.5 转线",
+  "夏侯惇@打野": "承伤 开团 反手 ",
+  "赵怀真@打野": "承伤:0.5 开团:0.5 反手 输出:0.5 爆发:0.5",
+  "杨玉环@打野": "保护 输出:0.5",
+  "孙策@打野": "承伤:0.5 开团 爆发:0.5 转线",
+  "嫦娥@打野": "反手:0.5 输出 爆发:0.5 消耗:0.5 推进:0.5 ",
+  "女娲@中路": "反手:0.5 消耗 推进:0.5 转线",
+  "墨子@中路": "开团:0.5 反手 输出:0.5 消耗",
+  "张良@中路": "开团 反手 消耗:0.5 推进:0.5",
+  "项羽@游走": "承伤 开团 反手:0.5 保护:0.5",
+  "大禹@游走": "开团 反手:0.5 保护 转线:0.5",
+  "张飞@游走": "承伤 开团:0.5 反手:0.5 保护",
+  "东皇太一@游走": "承伤 开团 反手"
+};
+const MAX_HERO_TAG_BUDGET = 3;
+
+const roster = HERO_ORDER.map((names, lane) =>
+    names.flatMap(name => {
+      const tier = TIER_BY_LANE[lane][name];
+      const laneKey = LANES[lane];
+      const spec = (LANE_OVERRIDE[name]?.[laneKey]) ?? HERO_DATA[name];
+      if (!spec) throw new Error(`缺少英雄词条数据：${name}`);
+      const forms = FORMS_BY_LANE[`${name}@${laneKey}`] ?? HERO_FORMS[name];
+      const entries = forms
+        ? Object.entries(forms).map(([label, s]) => ({label, spec: s}))
+        : [{label: null, spec}];
+      return entries.map(({label, spec: s}) => {
+        const finalSpec = TAG_BUDGET_OVERRIDES[`${label ? `${name}#${label}` : name}@${laneKey}`] ?? s;
+        const {full, half, unv} = parseSpec(finalSpec, name);
+        const budget = TAGS.reduce((sum,t,i)=>sum+(t.derived?0:full&(1<<i)?1:half&(1<<i)?0.5:0),0);
+        if (budget > MAX_HERO_TAG_BUDGET) throw new Error(`英雄词条超出3点预算：${name} ${laneKey} ${label||""} (${budget})`);
+        const dmg = damageProfile(name, laneKey, label);
+        return {
+          name,
+          label,
+          unit: label ? `${name}#${label}` : name,
+          key: name.split("（")[0],
+          lane, laneKey,
+          tier,
+          weight: WEIGHTS[tier],
+          full, half, unv,
+          fullPacked: packMask(full),
+          halfPacked: packMask(half),
+          dmgType: dmg.type,
+          dmgPower: dmg.power,
+          trueDmg: dmg.trueDmg,
+          dmgBit: dmg.power === "core"
+            ? (dmg.type === "物理" ? PHYS_BIT : dmg.type === "法术" ? MAGIC_BIT : 0)
+            : 0,
+          note: NOTES_BY_LANE[`${name}@${laneKey}`] || NOTES[name] || ""
+        };
+      });
+    })
+);
+
+/* 英雄身份索引：同路同 key 的多形态归为一组 */
+const heroIndex = roster.map(entries => {
+  const map = new Map();
+  for (const e of entries) {
+    if (!map.has(e.key)) map.set(e.key, []);
+    map.get(e.key).push(e);
+  }
+  return map;
+});
+
+/* 按显示名去重（零出现统计与英雄频率记账统一口径） */
+const laneDisplayNames = roster.map(entries => [...new Set(entries.map(e => e.name))]);
+/* 按单位去重（普通英雄 + 形态，用于单位分布） */
+const laneUnits = roster.map(entries => [...new Set(entries.map(e => e.unit))]);
+
+const DECLARED = new Set(GROUPS.flatMap(t => t.flatMap(s => s.split(" ").filter(Boolean))));
+for (const name of Object.keys(HERO_DATA)) {
+  if (!DECLARED.has(name)) throw new Error(`英雄池里没有「${name}」，词条多余`);
+}
+for (const name of DECLARED) {
+  if (!HERO_DATA[name]) throw new Error(`英雄池中的「${name}」缺少词条定义`);
+}
+
+/* ================================================================
+   六、覆盖强度与评分（阈值冻结）
+   ================================================================ */
+const CORE_W = 200;
+const EXTRA_W = 60;
+const PARTIAL_CORE = 0.3;
+const PARTIAL_EXTRA = 0.33;
+const TOLERANCE = 60;
+
+function aggregate(team) {
+  let fp = 0, hp = 0, dmg = 0;
+  for (const h of team) {
+    if (!h) continue;
+    fp += h.fullPacked;
+    hp += h.halfPacked;
+    dmg |= h.dmgBit;   /* 仅 core 级别伤害源计入，真伤不入此位 */
+  }
+  return {fp, hp, dmg};
+}
+function bitsAt(packed, i) { return (packed >> (i * 3)) & 0b111; }
+function coverValue(f, h) { return f >= 1 || h >= 2 ? 1 : (h === 1 ? 0.5 : 0); }
+
+function coverStrength(team) {
+  const {fp, hp, dmg} = aggregate(team);
+  const cover = new Array(N_TAGS).fill(0);
+  for (let i = 0; i < N_TAGS; i++) {
+    if (TAGS[i].derived) continue;
+    cover[i] = coverValue(bitsAt(fp, i), bitsAt(hp, i));
+  }
+  cover[MIXED_IDX] = ((dmg & PHYS_BIT) && (dmg & MAGIC_BIT)) ? 1 : 0;
+  return cover;
+}
+
+function tagScore(team) {
+  const {fp, hp, dmg} = aggregate(team);
+  let coreSolid = 0, corePartial = 0, extraSolid = 0, extraPartial = 0;
+  for (let i = 0; i < N_TAGS; i++) {
+    if (TAGS[i].derived) continue;
+    const c = coverValue(bitsAt(fp, i), bitsAt(hp, i));
+    if (TAGS[i].core) {
+      if (c >= 1) coreSolid++; else corePartial += c;
+    } else {
+      if (c >= 1) extraSolid++; else extraPartial += c;
+    }
+  }
+  if ((dmg & PHYS_BIT) && (dmg & MAGIC_BIT)) extraSolid++;
+  return coreSolid * CORE_W
+    + corePartial * CORE_W * PARTIAL_CORE
+    + extraSolid * EXTRA_W
+    + extraPartial * EXTRA_W * PARTIAL_EXTRA;
+}
+
+function scoreTeam(team) { return tagScore(team); }
+
+function qualityOf(team) {
+  const cover = coverStrength(team);
+  let coreSolid = 0, extraSolid = 0;
+  for (let i = 0; i < N_TAGS; i++) {
+    if (cover[i] >= 1) {
+      if (TAGS[i].core) coreSolid++;
+      else extraSolid++;
+    }
+  }
+  return {
+    coreSolid, extraSolid, cover,
+    tank: cover[TAG_INDEX["承伤"]],
+    damage: cover[TAG_INDEX["输出"]]
+  };
+}
+function isAcceptable(q) {
+  return q.coreSolid >= 4 && q.extraSolid >= 2 && q.tank >= 0.5 && q.damage >= 0.5;
+}
+
+
+/* ================================================================
+   七、S/A羁绊：合法落位、临时权重、完整激活
+   ================================================================ */
+const BONDS = [{"id":"DS-LB7","name":"僵王博士","grade":"S","members":[{"hero":"盾山","identity":"盾山","required_form":null},{"hero":"鲁班七号","identity":"鲁班七号","required_form":null}],"legal_lineups":[{"盾山":"游走","鲁班七号":"发育路"}],"benefit":"边拉开距离边保持扫射窗口，改变原本必须站定扫射的输出方式。"},{"id":"LB7-LBM","name":"鲁班父子","grade":"A","members":[{"hero":"鲁班七号","identity":"鲁班七号","required_form":null},{"hero":"鲁班大师","identity":"鲁班大师","required_form":null}],"legal_lineups":[{"鲁班七号":"发育路","鲁班大师":"游走"}],"benefit":"同一根链可在开团和撤离中选用，改变鲁班扫射火线及站位风险。"},{"id":"YC-DRJ","name":"元狄组合","grade":"A","members":[{"hero":"元流之子（辅助）","identity":"元流之子","required_form":null},{"hero":"狄仁杰","identity":"狄仁杰","required_form":null}],"legal_lineups":[{"元流之子（辅助）":"游走","狄仁杰":"发育路"}],"benefit":"强化对线消耗和顺风平推时的输出环境，扩大安全攻击窗口。"},{"id":"GGZ-WZJ","name":"鬼昭","grade":"A","members":[{"hero":"鬼谷子","identity":"鬼谷子","required_form":null},{"hero":"王昭君","identity":"王昭君","required_form":null}],"legal_lineups":[{"鬼谷子":"游走","王昭君":"中路"}],"benefit":"改善难命中的延迟技能，并把原本分散的敌人锁进同一片火力区。"},{"id":"DLY-LB","name":"双大吕布","grade":"A","members":[{"hero":"朵莉亚","identity":"朵莉亚","required_form":null},{"hero":"吕布","identity":"吕布","required_form":null}],"legal_lineups":[{"朵莉亚":"游走","吕布":"对抗路"}],"benefit":"在真实伤害输出前创造两次大范围占区或追击窗口。"},{"id":"LBG-NZ","name":"双飞","grade":"A","members":[{"hero":"刘邦","identity":"刘邦","required_form":null},{"hero":"哪吒","identity":"哪吒","required_form":null}],"legal_lineups":[{"刘邦":"游走","哪吒":"对抗路"},{"刘邦":"游走","哪吒":"打野"},{"刘邦":"对抗路","哪吒":"打野"}],"benefit":"两人可从不同边路汇合于同一个后排目标，减少哪吒孤身落地的空窗。"},{"id":"MZ-BLSY","name":"墨守双狙","grade":"A","members":[{"hero":"墨子","identity":"墨子","required_form":null},{"hero":"百里守约","identity":"百里守约","required_form":null}],"legal_lineups":[{"墨子":"游走","百里守约":"发育路"},{"墨子":"中路","百里守约":"发育路"}],"benefit":"双远程可在进塔前消耗守塔人、先压回复点和窄口，并减少守约裸瞄风险。"},{"id":"XY-XHD","name":"双坦铁壁","grade":"A","members":[{"hero":"项羽","identity":"项羽","required_form":null},{"hero":"夏侯惇","identity":"夏侯惇","required_form":null}],"legal_lineups":[{"项羽":"游走","夏侯惇":"对抗路"},{"项羽":"对抗路","夏侯惇":"打野"},{"项羽":"游走","夏侯惇":"打野"}],"benefit":"可交替进场、承伤和限制敌方走位，为己方后排创造输出空间。"},{"id":"SP-MC","name":"孙马","grade":"A","members":[{"hero":"孙膑","identity":"孙膑","required_form":null},{"hero":"马超","identity":"马超","required_form":null}],"legal_lineups":[{"孙膑":"游走","马超":"对抗路"},{"孙膑":"游走","马超":"打野"}],"benefit":"同一个友方按钮可直接加伤并改善进退节奏，支持边线或野核高速拉扯。"},{"id":"LC-MLD","name":"拆迁流","grade":"A","members":[{"hero":"刘禅","identity":"刘禅","required_form":null},{"hero":"米莱狄","identity":"米莱狄","required_form":null}],"legal_lineups":[{"刘禅":"游走","米莱狄":"中路"}],"benefit":"能在一轮干扰里兑现机仆对塔爆发，缩短在敌方塔下暴露时间。"},{"id":"YA-MK","name":"马瑶","grade":"A","members":[{"hero":"瑶","identity":"瑶","required_form":null},{"hero":"马可波罗","identity":"马可波罗","required_form":null}],"legal_lineups":[{"瑶":"游走","马可波罗":"发育路"}],"benefit":"提供一种射辅共同突进及拉出的节奏；无需瑶用自己的地面路径追赶多段位移。"},{"id":"YC-HC","name":"架炮施法台","grade":"A","members":[{"hero":"元流之子（辅助）","identity":"元流之子","required_form":null},{"hero":"黄忠","identity":"黄忠","required_form":null}],"legal_lineups":[{"元流之子（辅助）":"游走","黄忠":"发育路"}],"benefit":"站定火炮扩大覆盖，有更稳的守塔、窄口防守与推塔压制范围。"}];
+const BOND_RATE = {S:4.0,A:4.0};
+function matchesBondMember(hero, member, placement) {
+  return hero && hero.name === member.hero && hero.key === member.identity
+    && hero.laneKey === placement[member.hero]
+    && (!member.required_form || hero.label === member.required_form);
+}
+function activeBonds(team) {
+  const selected = team.filter(Boolean);
+  return BONDS.filter(b => b.legal_lineups.some(p =>
+    b.members.every(m => selected.some(h => matchesBondMember(h,m,p)))));
+}
+/* A partial match counts only if all remaining required identities have
+   compatible free lanes, and the candidate itself is a required member. */
+function bondMultiplier(candidate, allies) {
+  const selected = allies.filter(Boolean);
+  const joined = [...selected,candidate];
+  let max = 1;
+  for (const b of BONDS) {
+    for (const p of b.legal_lineups) {
+      if (!b.members.some(m => matchesBondMember(candidate,m,p))) continue;
+      let n=0, possible=true;
+      for (const m of b.members) {
+        const lane=LANES.indexOf(p[m.hero]);
+        const occupied=joined.find(h => h.lane===lane);
+        if (occupied) {
+          if (!matchesBondMember(occupied,m,p)) {possible=false;break;}
+          n++;
+        } else if (joined.some(h=>h.key===m.identity) ||
+          !roster[lane]?.some(h=>matchesBondMember(h,m,p))) {possible=false;break;}
+      }
+      if (!possible || n<2) continue;
+      // n includes candidate, so n-1 members were selected before the draw.
+      const rate = b.members.length===3 && n===2
+        ? 1+(BOND_RATE[b.grade]-1)/2 : BOND_RATE[b.grade];
+      max=Math.max(max,rate);
+    }
+  }
+  return max;
+}
+/* ================================================================
+   八、单英雄评估（优先返回合格阵容）
+   ================================================================ */
+const BEAM = 5;
+const NODE_BUDGET = 1200;
+
+function evaluateOne(hero, allies, openLanes) {
+  const baseTeam = allies.filter(Boolean);
+  const used = new Set(baseTeam.map(h => h.key));
+  used.add(hero.key);
+  const startTeam = [...baseTeam, hero];
+
+  if (!openLanes.length) {
+    const q = qualityOf(startTeam);
+    return isAcceptable(q)
+      ? {score: scoreTeam(startTeam), quality: q}
+      : {score: -1, quality: null};
+  }
+
+  let frontier = [{team: startTeam, used, depth: 0}];
+  let bestAcceptable = -1, bestQuality = null, bestAny = -1;
+  let nodes = 0;
+
+  while (frontier.length && nodes < NODE_BUDGET) {
+    const next = [];
+    for (const node of frontier) {
+      if (nodes >= NODE_BUDGET) break;
+
+      if (node.depth === openLanes.length) {
+        nodes++;
+        const q = qualityOf(node.team);
+        const s = scoreTeam(node.team);
+        if (s > bestAny) bestAny = s;
+        if (isAcceptable(q) && s > bestAcceptable) {
+          bestAcceptable = s;
+          bestQuality = q;
+        }
+        continue;
+      }
+
+      const lane = openLanes[node.depth];
+      const pool = roster[lane].filter(h => !node.used.has(h.key));
+      if (!pool.length) continue;
+
+      const scored = pool
+        .map(h => ({h, s: scoreTeam([...node.team, h])}))
+        .sort((a, b) => b.s - a.s);
+
+      for (const {h} of scored.slice(0, BEAM)) {
+        nodes++;
+        const nu = new Set(node.used);
+        nu.add(h.key);
+        next.push({team: [...node.team, h], used: nu, depth: node.depth + 1});
+      }
+    }
+    next.sort((a, b) => scoreTeam(b.team) - scoreTeam(a.team));
+    frontier = next.slice(0, BEAM);
+  }
+
+  if (bestAcceptable >= 0) return {score: bestAcceptable, quality: bestQuality};
+  return {score: bestAny, quality: null};
+}
+
+/* ================================================================
+   九、两阶段抽取：英雄级加权 → 形态级选优
+   ================================================================ */
+/* T度分级边际概率校准：T0~T5目标上限为2、1.8、1.6、1.4、1.2、1倍。
+   系数由离线模拟校准，不是用户历史计数，不是单次抽取硬限制。
+   优先合格阵容、身份去重与羁绊基础倍率，低分候选按分差衰减。 */
+const TIER_DEVIATION_LIMIT=[2,1.8,1.6,1.4,1.2,1];
+const CALIBRATION_FACTORS = [[{"夏侯惇":0.7940018421265991,"猪八戒":0.6603992699443676,"白起":0.6791044703313184,"项羽":0.7231503427714937,"钟无艳":0.6336884937719218,"狂铁":0.5890031520444664,"曹操":0.858408726436088,"廉颇":0.48097362758987594,"东皇太一":0.47703081062407066,"梦奇":0.791442027892884,"亚瑟":0.806821266317147,"蒙恬":0.619915629789797,"李信":1.5396628425109022,"程咬金":0.5237091514992468,"关羽":1.4407194443668356,"哪吒":1.163786265712987,"刘邦":1.1717672523115825,"芈月":1.2916283716074506,"马超":1.2720940688011697,"心魔六耳":1.2465772362163599,"司空震":1.3215485177475967,"老夫子":1.1616997617819527,"影":1.2431462927686334,"达摩":1.3258607892494503,"元歌":1.2677751039183003,"铠":1.1008551253324645,"姬小满":1.2905132843128977,"夏洛特":1.2653275283611514,"海诺":1.1693581815741259,"大司命":1.0926372706391116,"杨戬":1.2160414019951271,"元流之子":1.1243935877896931,"吕布":1.2046060772987903,"孙策":1.1675309687216795,"花木兰":1.1655733815822058,"亚连":1.2015457133009138,"蚩奼":1.1763574901139051,"橘右京":1.090657680799946,"盘古":1.1529424843926037},{"阿古朵":0.4229983787599474,"猪八戒":0.277814839641327,"夏侯惇":0.2543932748295655,"梦奇":0.33439658632190983,"哪吒":0.8093888096781222,"刘备":0.39606368563884126,"铠":0.4113760308608109,"裴擒虎":1.5138953720007757,"马超":1.4407262792624451,"暃":1.354644075430012,"韩信":1.3531009357931438,"雅典娜":1.392570362134179,"刀锋宝贝":1.3778741686626863,"赵云":1.291401059110649,"孙策":0.692121251114506,"镜":1.3651638035639964,"李元芳":1.431672154491867,"阿轲":1.3269385492556913,"李白":1.3133372230555014,"赵怀真":0.8382774308391076,"百里玄策":1.3592131267905725,"诸葛亮":1.317198426953682,"大司命":1.2781967302800814,"云缨":1.173068002549913,"司马懿":1.2876167547136752,"杨戬":1.2928505548866194,"孙悟空":1.2390127675179898,"宫本武藏":1.2061551329828037,"心魔六耳":1.1639575071252604,"曜":1.1699552007490772,"澜":1.1584802145917878,"橘右京":1.2586224229100902,"嫦娥":1.2375398440539045,"露娜":1.1757399393081966,"娜可露露":1.1738857085038594,"云中君":1.0039270657118475,"杨玉环":0.6827671985175824,"兰陵王":1.1199742595766415,"典韦":1.116743196169264,"盘古":1.2526341542206687,"元流之子":1.2402411137524585},{"大乔":0.7756149619628601,"扁鹊":0.4779353934452906,"女娲":1.3436584186171416,"沈梦溪":1.2777389181446839,"西施":1.1818701193229406,"不知火舞":1.140848705514321,"甄姬":1.2948869159710399,"嬴政":1.3153168661739214,"小乔":1.145961458353564,"海月":1.1349658575560637,"杨玉环":0.3883454186683123,"安琪拉":1.2303985950367933,"王昭君":1.0903551803274016,"武则天":1.0498545641367294,"王维":1.02848154102124,"金蝉":0.40614063783381926,"弈星":1.1499014069901157,"墨子":1.0377959261641498,"干将莫邪":1.084294483353481,"诸葛亮":1.1574930593175634,"张良":1.0345088707519514,"周瑜":1.06602164060527,"海诺":1.1547495827588024,"妲己":1.1300203864956235,"上官婉儿":1.105382661333688,"米莱狄":0.9382454277919329,"嫦娥":1.0253112002380056,"姜子牙":0.9540174117509626,"貂蝉":0.9877658473870103,"高渐离":0.9931656105147569,"元流之子":0.9601428437553319},{"鲁班七号":1.1354344002149315,"敖隐":1.1188132478793036,"李元芳":1.2242605410640583,"黄忠":1.0738503737122844,"后羿":0.999457126332343,"李信":1.2793265234896587,"戈娅":0.971522287761584,"百里守约":1.1243799752281356,"元流之子":0.9539038454842748,"孙尚香":1.1264980512924996,"马可波罗":1.102155474197317,"司空震":1.0046404041589692,"狄仁杰":1.037089287232675,"公孙离":0.9143909309815816,"孙权":0.9205624130985313,"伽罗":1.0067529574272511,"苍":0.9216681891230825,"莱西奥":0.9418863175751699,"虞姬":0.9011715845276655,"艾琳":0.8601051534334451,"卢雅那":0.8411629219546798,"蒙犽":0.8494698103262865,"蚩奼":0.8234567096925429},{"张飞":0.1719139403680187,"项羽":0.6267861549589167,"牛魔":0.12212324539170119,"盾山":1.3964235669357594,"鲁班大师":1.2714743653390124,"大禹":1.352440407406386,"太乙真人":1.2200913079425126,"大乔":1.2069710070125519,"廉颇":0.7525151659923052,"苏烈":0.828993292428491,"瑶":1.261992777107504,"少司缘":1.1696742729839793,"东皇太一":0.6515326924500741,"空空儿":1.0446420770519786,"刘邦":1.160330431180026,"朵莉亚":1.2180778908548708,"杨玉环":1.2102958984780299,"孙膑":1.1021604891357113,"元流之子":1.0018650360010863,"桑启":1.1551401636517633,"蔡文姬":1.0776056155312552,"庄周":1.1738908250584128,"明世隐":1.05984155569462,"张良":1.3601356143181778,"墨子":1.262975992726326,"刘禅":1.2442997296349383,"姜子牙":1.4134624073167719,"金蝉":1.4608211931302713,"鬼谷子":1.120084950398985,"王昭君":1.2207002394792072,"钟馗":1.124466212588104,"甄姬":1.2007691032753645,"赵怀真":1.156970644397876}],[{"夏侯惇":0.2444646730240447,"猪八戒":0.20622397801334313,"白起":0.20451093194925263,"项羽":0.22339912973499307,"钟无艳":0.24517669485076182,"狂铁":0.15976754823290495,"曹操":0.36945091655285384,"廉颇":0.16324836847600577,"东皇太一":0.15056348664614919,"梦奇":0.348676730710845,"亚瑟":0.299644294136443,"蒙恬":0.25537304409309597,"李信":3.839923922965688,"程咬金":0.16708323402410258,"关羽":2.9930460783815676,"哪吒":1.445048111207925,"刘邦":1.0012102390749287,"芈月":3.8778231222714457,"马超":3.869490174403708,"心魔六耳":2.3693451057679025,"司空震":2.529471817955385,"老夫子":1.203496931596828,"影":2.7750376266589574,"达摩":1.8064954617735356,"元歌":2.778473134497816,"铠":1.140305775969496,"姬小满":1.8861536663099567,"夏洛特":2.8090916136322597,"海诺":1.5097621131762449,"大司命":1.2473111083289417,"杨戬":2.41480522350222,"元流之子":0.9815525426814574,"吕布":2.1318196775246645,"孙策":2.3043213208471034,"花木兰":2.3930740252327376,"亚连":2.2339999058435924,"蚩奼":2.7060959618268625,"橘右京":2.8228689705983556,"盘古":1.761957937859185},{"阿古朵":0.3127653732400218,"猪八戒":0.12971450532530565,"夏侯惇":0.1362605501457846,"梦奇":0.24533624254224712,"哪吒":0.6258766561378154,"刘备":0.21784776339492765,"铠":0.23758727871672145,"裴擒虎":2.1923984292127487,"马超":1.6112493921556212,"暃":1.7296961480037656,"韩信":1.6314420681200041,"雅典娜":1.743720149100681,"刀锋宝贝":1.7811056611914906,"赵云":1.5122472252763048,"孙策":0.44547231454016517,"镜":1.7108167269173393,"李元芳":1.7384069164792515,"阿轲":1.6077288816327577,"李白":1.7277830017746423,"赵怀真":0.6031079130810555,"百里玄策":1.2341604450577577,"诸葛亮":1.7291541713211647,"大司命":1.4101785364689512,"云缨":1.1940400835470693,"司马懿":1.463189947758886,"杨戬":1.558547158777044,"孙悟空":1.3191800741507504,"宫本武藏":1.2369429091943909,"心魔六耳":1.2709310657516846,"曜":1.4891363013934265,"澜":1.5980720918445679,"橘右京":1.32457699845681,"嫦娥":1.3630948126753635,"露娜":1.144045274251022,"娜可露露":1.276810633641904,"云中君":1.053986542646347,"杨玉环":0.5065774790215302,"兰陵王":1.2041673180070758,"典韦":1.1998142473590876,"盘古":1.178459008229379,"元流之子":1.629956223501285},{"大乔":0.5976418735108844,"扁鹊":0.3453633928264572,"女娲":1.5396399196239297,"沈梦溪":1.7507947137882556,"西施":1.1442160834740813,"不知火舞":1.2965805911509856,"甄姬":1.6207922231059,"嬴政":1.4797714372388902,"小乔":1.271023634672906,"海月":1.4480639269323607,"杨玉环":0.26364362598633917,"安琪拉":1.3410045112593594,"王昭君":1.3245364957593648,"武则天":1.0164749670806508,"王维":1.1977730464274436,"金蝉":0.26452613092117266,"弈星":1.0916460986565295,"墨子":0.886185705781137,"干将莫邪":1.2106052894596973,"诸葛亮":1.1920893941445583,"张良":1.0918413755360548,"周瑜":1.1040696707541005,"海诺":1.413547600619078,"妲己":1.0192153074048285,"上官婉儿":1.153233214817643,"米莱狄":1.0870007660959984,"嫦娥":0.9869434080948971,"姜子牙":1.0915437625930187,"貂蝉":0.8563145942003461,"高渐离":0.8176841721143003,"元流之子":0.7736543007929121},{"鲁班七号":0.9874590738605667,"敖隐":1.123447923851059,"李元芳":1.1568359940001571,"黄忠":1.1500678973865053,"后羿":0.9490159552368105,"李信":1.3584495014659117,"戈娅":0.9021434217523915,"百里守约":1.44273417600915,"元流之子":1.0925858774428236,"孙尚香":1.1177229688365489,"马可波罗":1.0868973632818806,"司空震":1.053604653218391,"狄仁杰":0.8922990245015117,"公孙离":0.8724222812567474,"孙权":0.9046762146986722,"伽罗":0.9656724559023946,"苍":0.9329073852004597,"莱西奥":0.9302807993278583,"虞姬":0.8425637742783215,"艾琳":0.7862449404076003,"卢雅那":0.8701445137891253,"蒙犽":0.8598676665133249,"蚩奼":0.9381102690043347},{"张飞":0.11415436138178112,"项羽":0.5108291302072807,"牛魔":0.07149075372279043,"盾山":0.9496207626187767,"鲁班大师":0.8857090587247639,"大禹":0.8492494870312165,"太乙真人":0.8272305772465751,"大乔":1.2300454123237168,"廉颇":0.5449001935512524,"苏烈":0.5891342870802394,"瑶":0.985123069723877,"少司缘":1.1402321784710467,"东皇太一":0.4445494577142083,"空空儿":0.5834749534476399,"刘邦":0.9416627684823299,"朵莉亚":1.033622214992376,"杨玉环":1.025114567156891,"孙膑":0.8148463393567785,"元流之子":0.906963098530974,"桑启":1.1794363372725343,"蔡文姬":1.0586185916497035,"庄周":0.9491584817654946,"明世隐":0.857602634691245,"张良":2.948914906422113,"墨子":3.3533706940186265,"刘禅":2.3460062087403917,"姜子牙":2.13524580980998,"金蝉":2.5049351672527638,"鬼谷子":1.7362303497390843,"王昭君":2.649606334858546,"钟馗":2.029061052603043,"甄姬":2.4572451925123167,"赵怀真":2.1847786198243284}],[{"夏侯惇":0.22815778240732312,"猪八戒":0.18416432006841887,"白起":0.17904881238727582,"项羽":0.19239261980413397,"钟无艳":0.2424973627468193,"狂铁":0.1708901358700197,"曹操":0.3506520882026618,"廉颇":0.13679575780096098,"东皇太一":0.13920723797488496,"梦奇":0.2779740957731217,"亚瑟":0.29191158908847575,"蒙恬":0.2230101392608405,"李信":3.8964643874463043,"程咬金":0.1370006581199015,"关羽":3.9082474423813798,"哪吒":1.196848114750905,"刘邦":0.9595858032243143,"芈月":4.23480622554982,"马超":3.984830953697809,"心魔六耳":2.5684674509892833,"司空震":2.734239833803829,"老夫子":1.1449695036183487,"影":2.9402283987264295,"达摩":2.280600890205309,"元歌":3.1439654543001914,"铠":1.1563518167302906,"姬小满":2.0366345614588743,"夏洛特":2.3522675638845794,"海诺":1.2865383193005286,"大司命":1.1584514926341747,"杨戬":2.7345056787230413,"元流之子":1.3439768796529672,"吕布":2.3373420969149437,"孙策":2.5613735841911818,"花木兰":2.4255256969958863,"亚连":2.610667967113722,"蚩奼":2.994732358451077,"橘右京":2.5979330133328284,"盘古":1.9974606994885284},{"阿古朵":0.34781609078846254,"猪八戒":0.15618831008739087,"夏侯惇":0.15561700245670082,"梦奇":0.22842261588249643,"哪吒":0.6371199938118433,"刘备":0.19444108963556642,"铠":0.26493373208597304,"裴擒虎":1.9414848175960229,"马超":1.6448486651317498,"暃":1.8246444781795421,"韩信":1.7850514650466531,"雅典娜":1.7109314331483247,"刀锋宝贝":1.7550241130258146,"赵云":1.4575338880087976,"孙策":0.3705014656733598,"镜":1.476609662638339,"李元芳":1.823230163298166,"阿轲":1.6756554249350062,"李白":1.723726612174433,"赵怀真":0.5628758172992541,"百里玄策":1.2587878585977819,"诸葛亮":1.7221326543526265,"大司命":1.5048837841702642,"云缨":1.0353734709595437,"司马懿":1.5456481791976104,"杨戬":1.6220403467417357,"孙悟空":1.2862704242294936,"宫本武藏":1.3002825260827062,"心魔六耳":1.2713789555698711,"曜":1.4671950265348632,"澜":1.5085986763578383,"橘右京":1.2758312520872046,"嫦娥":1.3756005029663336,"露娜":1.0226283990495921,"娜可露露":1.3242245545828177,"云中君":1.0336218914712703,"杨玉环":0.7605378585067436,"兰陵王":1.1314058718825954,"典韦":1.0747961663842627,"盘古":1.0892536063889215,"元流之子":1.6767065676006367},{"大乔":0.9816363170202822,"扁鹊":0.45254137150727025,"女娲":1.4973590775475056,"沈梦溪":1.6852967950705644,"西施":1.1084478177803012,"不知火舞":1.0490804351995993,"甄姬":1.5469494418794085,"嬴政":1.406129668609145,"小乔":1.2735797915798417,"海月":1.2804579465621928,"杨玉环":0.3578883910685533,"安琪拉":1.3711243994199334,"王昭君":1.2592962853370089,"武则天":0.7595429820659416,"王维":1.2392213563560992,"金蝉":0.35961294272054256,"弈星":1.0579211474932644,"墨子":0.8285457866149734,"干将莫邪":1.2228110028994204,"诸葛亮":1.1393990667823892,"张良":0.8038711279290885,"周瑜":1.130546843019533,"海诺":1.4008353216288398,"妲己":0.9654406556765107,"上官婉儿":1.0011291372005564,"米莱狄":0.9401888554846222,"嫦娥":0.9906490609055187,"姜子牙":1.1192160954855503,"貂蝉":0.801453473169122,"高渐离":0.8281776094178829,"元流之子":0.9082330498614365},{"鲁班七号":0.9398356256264004,"敖隐":1.1093800281131625,"李元芳":1.111321443678907,"黄忠":1.1392360956947367,"后羿":0.9058636207600952,"李信":1.0936638844370608,"戈娅":0.9168821582353431,"百里守约":1.1636485309903817,"元流之子":1.1555826463818213,"孙尚香":1.085641272399892,"马可波罗":1.0117734578121023,"司空震":1.0669568723904168,"狄仁杰":0.8953714249420197,"公孙离":0.9464242045120935,"孙权":0.9731184482244578,"伽罗":0.8919836051470509,"苍":0.9117576686045004,"莱西奥":1.0347521164866653,"虞姬":0.9269022506342137,"艾琳":0.9280079101987544,"卢雅那":0.8764168775274558,"蒙犽":0.9218405468731248,"蚩奼":1.0170916967687365},{"张飞":0.1618325457303934,"项羽":0.3989212880130082,"牛魔":0.08848861786863119,"盾山":1.1788599737528875,"鲁班大师":0.9762830425623757,"大禹":0.9195770197091732,"太乙真人":0.992909769291296,"大乔":1.434198786629656,"廉颇":0.37088040912589776,"苏烈":0.4412983703137798,"瑶":1.0563532309913968,"少司缘":1.2453412294195012,"东皇太一":0.3462376333830718,"空空儿":0.6000150354275159,"刘邦":1.0623895875508043,"朵莉亚":1.2367287567176977,"杨玉环":1.1836851427830963,"孙膑":0.8322062248214113,"元流之子":0.8962968185270308,"桑启":1.2516773852672682,"蔡文姬":1.1496533333579435,"庄周":1.018476555805188,"明世隐":0.9904885296396153,"张良":2.307072252444201,"墨子":3.5072865341391584,"刘禅":1.906363155817755,"姜子牙":2.145493030792469,"金蝉":2.571936437871748,"鬼谷子":1.4024801416055002,"王昭君":2.335262532101873,"钟馗":2.042184969255864,"甄姬":2.0359372447821498,"赵怀真":1.7323474378964294}]];
+function pickHero(lane, team, seen) {
+  const allies = team.map((h, i) => i === lane ? null : h);
+  const blocked = new Set(team.filter(Boolean).map(h => h.key));
+  const openLanes = LANES.map((_, i) => i).filter(i => i !== lane && !team[i]);
+
+  /* 阶段 A：英雄级评估 */
+  const heroList = [];
+  let relaxedFallback = false;
+  for (const [key, entries] of heroIndex[lane]) {
+    if (blocked.has(key)) continue;
+    const rated = [];
+    for (const entry of entries) {
+      const r = evaluateOne(entry, allies, openLanes);
+      if (r.quality && isAcceptable(r.quality)) rated.push({entry, score: r.score});
+    }
+    if (!rated.length) continue;
+    const max = Math.max(...rated.map(x => x.score));
+    heroList.push({
+      key,
+      weight: entries[0].weight,
+      score: max,
+      forms: rated.filter(x => x.score === max)
+    });
+  }
+  /* 仅完整阵容重抽且无合格替代时：取消本次词条下限。
+     保留其他四路、身份去重、评分择优、基础权重和形态选优。 */
+  if (!heroList.length && team[lane] && !openLanes.length) {
+    relaxedFallback = true;
+    const baseTeam = allies.filter(Boolean);
+    for (const [key, entries] of heroIndex[lane]) {
+      if (blocked.has(key)) continue;
+      const rated = entries.map(entry => ({
+        entry, score: scoreTeam([...baseTeam, entry])
+      }));
+      const max = Math.max(...rated.map(x => x.score));
+      heroList.push({
+        key,
+        weight: entries[0].weight,
+        score: max,
+        forms: rated.filter(x => x.score === max)
+      });
+    }
+  }
+  if (!heroList.length) return null;
+
+  /* 阶段 B：候选质量衰减 + 分路边际概率校准 */
+  const maxScore=Math.max(...heroList.map(h=>h.score));
+  const threshold=maxScore-TOLERANCE;
+  let fresh=heroList.filter(h=>!seen[lane].has(h.key));
+  if (!fresh.length) {seen[lane].clear();fresh=heroList;}
+  const mode=!team[lane]?0:seen[lane].size<=1?1:2;
+  const factor=CALIBRATION_FACTORS[mode][lane];
+  const weighted=fresh.map(h=>({...h,effectiveWeight:h.weight*(relaxedFallback?1:Math.max(...h.forms.map(f=>bondMultiplier(f.entry,allies))))*
+    (relaxedFallback?1:factor[h.key]??1)*
+    Math.exp(Math.min(0,h.score-threshold)/45)}));
+  const total=weighted.reduce((s,h)=>s+h.effectiveWeight,0);
+  let roll=Math.random()*total;
+  const chosen=weighted.find(h=>(roll-=h.effectiveWeight)<0)??weighted.at(-1);
+
+  /* 阶段 C：形态选优（同分随机，暂不按真实玩法调概率） */
+  const forms = chosen.forms;
+  return forms.length === 1
+    ? forms[0].entry
+    : forms[Math.floor(Math.random() * forms.length)].entry;
+}
+
+/* ================================================================
+   十、UI
+   ================================================================ */
+const $ = id => document.getElementById(id);
+const tierMarkup = tier => `<span class="tier tier-t${tier}">T${tier}</span>`;
+function setResultHero(hero) {
+  const el = $("resultHero");
+  el.textContent = `${hero.name}${hero.label ? "·" + hero.label : ""} `;
+  el.insertAdjacentHTML("beforeend", tierMarkup(hero.tier));
+}
+const rotor = $("rotor");
+let team, seen, order, active, rotation, animation;
+
+/* 声光：短采样缓存、按转盘角度触发；两套独立羁绊动画 */
+const reducedMotion=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+let audioCtx=null,masterGain=null,tickBuffer=null,audioEpoch=0;
+const playingNodes=new Set();
+let audioSeed=(Date.now()>>>0)||1;
+function audioRandom(){audioSeed=(Math.imul(audioSeed,1664525)+1013904223)>>>0;return audioSeed/4294967296}
+function unlockSound(){
+  try{
+    if(!audioCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      audioCtx=new AC();masterGain=audioCtx.createGain();
+      masterGain.gain.value=.6;masterGain.connect(audioCtx.destination);
+      const sr=audioCtx.sampleRate;
+      tickBuffer=audioCtx.createBuffer(1,Math.ceil(sr*.038),sr);
+      const a=tickBuffer.getChannelData(0);
+      let previous=0;
+      for(let i=0;i<a.length;i++){
+        const t=i/sr,n=audioRandom()*2-1,hp=n-previous;previous=n;
+        const attack=Math.min(1,t/.0008);
+        a[i]=attack*(hp*.19*Math.exp(-t*390)
+          +Math.sin(2*Math.PI*1850*t)*Math.exp(-t*510)*.28
+          +Math.sin(2*Math.PI*3400*t)*Math.exp(-t*800)*.12);
+      }
+    }
+    if(audioCtx.state!=="running")audioCtx.resume().catch(()=>{});
+  }catch{}
+}
+function trackSound(node,gain){
+  playingNodes.add(node);
+  node.onended=()=>{playingNodes.delete(node);try{node.disconnect();gain.disconnect()}catch{}};
+}
+function silence(){
+  audioEpoch++;
+  for(const n of playingNodes){try{n.stop()}catch{}}
+  playingNodes.clear();
+}
+function soundReady(){return audioCtx?.state==="running"}
+function playTick(step){
+  if(!soundReady()||!tickBuffer)return;
+  const s=audioCtx.createBufferSource(),v=audioCtx.createGain(),accent=step%2===0;
+  s.buffer=tickBuffer;s.playbackRate.value=(accent?1.045:.96)+audioRandom()*.045;
+  v.gain.value=accent?.86:.68;s.connect(v);v.connect(masterGain);trackSound(s,v);s.start();
+}
+function tone(freq,delay,dur,amp,type="sine",end=freq){
+  if(!soundReady())return;
+  const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),v=audioCtx.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+dur);
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(amp,t+.005);
+  v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(v);v.connect(masterGain);trackSound(o,v);o.start(t);o.stop(t+dur+.01);
+}
+function hitSound(){
+  tone(180,0,.18,.24,"triangle",72);tone(880,.025,.23,.12);tone(1320,.065,.27,.065);
+}
+function goldSound(){
+  tone(72,.16,.7,.30,"sine",45);tone(330,.20,.7,.13,"triangle");
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.30+i*.115,.68,.095));
+  tone(1567,.76,.9,.035);tone(2093,.88,.72,.023);
+}
+function purpleSound(){
+  tone(240,.16,.22,.14,"sine",920);tone(420,.22,.28,.10,"triangle",1120);
+  [440,659.25,880].forEach((f,i)=>tone(f,.38+i*.065,.48,.10));
+  tone(1760,.61,.35,.04);
+}
+function cue(fn){
+  if(soundReady()){fn();return}
+  if(!audioCtx)return;
+  const stamp=audioEpoch;
+  audioCtx.resume().then(()=>{if(stamp===audioEpoch&&soundReady())fn()}).catch(()=>{});
+}
+
+let tickRaf=0;
+function stopTicks(){cancelAnimationFrame(tickRaf);tickRaf=0}
+function followWheel(turn,from,to){
+  stopTicks();
+  if(reducedMotion())return;
+  let lastStep=Math.floor(from/(180/7)),lastTime=-Infinity;
+  const frame=now=>{
+    if(animation!==turn || turn.playState==="finished" || turn.playState==="idle"){tickRaf=0;return}
+    const progress=turn.effect.getComputedTiming().progress;
+    if(progress!==null){
+      const angle=from+(to-from)*progress,k=Math.floor(angle/(180/7));
+      if(k!==lastStep && now-lastTime>=34){playTick(k);lastStep=k;lastTime=now}
+    }
+    tickRaf=requestAnimationFrame(frame);
+  };
+  tickRaf=requestAnimationFrame(frame);
+}
+
+const fxCanvas=$("bondCanvas"),fxCtx=fxCanvas.getContext("2d"),fxBox=$("bondFx");
+let fxRaf=0,fxActive=null,fxQueue=[];
+const clamp01=n=>Math.max(0,Math.min(1,n));
+const ease=n=>{n=clamp01(n);return n*n*(3-2*n)};
+function prepareCanvas(){
+  const r=fxBox.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.75);
+  fxCanvas.width=Math.max(1,Math.round(r.width*d));
+  fxCanvas.height=Math.max(1,Math.round(r.height*d));
+  const scale=Math.min(fxCanvas.width,fxCanvas.height)/440;
+  fxCtx.setTransform(scale,0,0,scale,(fxCanvas.width-440*scale)/2,(fxCanvas.height-440*scale)/2);
+}
+function spark(g,x,y,r,c){
+  g.fillStyle=c;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r*.28,y-r*.28);
+  g.lineTo(x+r,y);g.lineTo(x+r*.28,y+r*.28);g.lineTo(x,y+r);
+  g.lineTo(x-r*.28,y+r*.28);g.lineTo(x-r,y);g.lineTo(x-r*.28,y-r*.28);g.closePath();g.fill();
+}
+// Gold: descending soft light, opening seal, expanding rings, ascending embers.
+function goldFrame(t){
+  const g=fxCtx,x=220,y=170,p=ease(t/.62),burst=Math.exp(-Math.max(0,t-.35)*1.5);
+  g.clearRect(0,0,440,440);
+  const veil=g.createRadialGradient(220,208,65,220,208,213);
+  veil.addColorStop(0,"#0b1423db");veil.addColorStop(.48,"#0b1423bb");
+  veil.addColorStop(.78,"#0b142350");veil.addColorStop(1,"#0b142300");
+  g.fillStyle=veil;g.fillRect(0,0,440,440);
+  const glow=g.createRadialGradient(x,y,0,x,y,230);
+  glow.addColorStop(0,`rgba(255,204,101,${.18+.26*burst})`);glow.addColorStop(.52,"#d4a04b15");glow.addColorStop(1,"#d4a04b00");
+  g.fillStyle=glow;g.fillRect(0,0,440,440);
+  g.save();g.globalCompositeOperation="screen";
+  for(let j=0;j<13;j++){
+    const dx=(j-6)*8;
+    const gr=g.createLinearGradient(0,0,0,255);
+    gr.addColorStop(0,"#ffe1a000");gr.addColorStop(.20,`rgba(255,224,154,${.08*burst})`);
+    gr.addColorStop(.62,`rgba(255,214,130,${.21*burst})`);gr.addColorStop(1,"#ffe1a000");
+    g.fillStyle=gr;g.beginPath();g.moveTo(x+dx*3-14,0);g.quadraticCurveTo(x+dx-9,110,x+dx*.35-5,255);
+    g.lineTo(x+dx*.35+5,255);g.quadraticCurveTo(x+dx+9,110,x+dx*3+14,0);g.closePath();g.fill();
+  }
+  // soft rays with zero-opacity ends
+  for(let j=0;j<12;j++){
+    const len=145+28*(j%3);g.save();g.translate(x,y);g.rotate(j*Math.PI/6+t*.08);
+    const gr=g.createLinearGradient(0,0,0,-len);
+    gr.addColorStop(0,"#ffdc7d00");gr.addColorStop(.2,`rgba(255,223,151,${.16*burst})`);
+    gr.addColorStop(.68,`rgba(255,193,88,${.055*burst})`);gr.addColorStop(1,"#ffdc7d00");
+    g.fillStyle=gr;g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-7,-len*.5,-12,-len);g.lineTo(12,-len);g.quadraticCurveTo(7,-len*.5,2,0);g.fill();g.restore();
+  }
+  g.restore();
+  for(let j=0;j<3;j++){
+    const u=clamp01((t-.15-j*.13)/1.5),r=25+165*u;
+    g.strokeStyle=`rgba(255,215,125,${Math.sin(Math.PI*u)*.6})`;g.lineWidth=1.7;
+    g.beginPath();g.ellipse(x,y,r,r*.55,0,0,Math.PI*2);g.stroke();
+  }
+  g.save();g.translate(x,y);g.rotate(Math.min(t,2.5)*.25);
+  g.strokeStyle=`rgba(245,201,110,${p*.8})`;g.lineWidth=1.5;
+  for(const r of [69,85,105]){g.beginPath();g.arc(0,0,r*p,0,Math.PI*2);g.stroke()}
+  for(let j=0;j<12;j++){g.save();g.rotate(j*Math.PI/6);g.strokeRect(-2,-101*p,4,10*p);g.restore()}
+  for(let j=0;j<6;j++){g.save();g.rotate(j*Math.PI/3);g.beginPath();g.moveTo(0,-65*p);g.lineTo(17*p,-45*p);g.lineTo(0,-30*p);g.lineTo(-17*p,-45*p);g.closePath();g.stroke();g.restore()}
+  g.restore();
+  for(let j=0;j<72;j++){
+    const u=clamp01((t-j%12*.03)/2.4),xx=x+Math.sin(j*82.47)*200,yy=y+80-u*(160+j%8*12);
+    const a=Math.sin(Math.PI*u)*.8;
+    spark(g,xx,yy,1.3+j%4*.55,`rgba(255,224,148,${a})`);
+  }
+  g.save();g.translate(x,y);g.globalAlpha=p;g.rotate(Math.PI/4);
+  g.fillStyle="#f5d28b";g.fillRect(-21,-21,42,42);g.strokeStyle="#fff4c9";g.lineWidth=2;g.strokeRect(-21,-21,42,42);g.restore();
+  g.globalAlpha=p;g.fillStyle="#533b21";g.font="bold 25px system-ui";g.textAlign="center";g.fillText("S",x,y+9);g.globalAlpha=1;
+
+  g.globalAlpha=p;g.strokeStyle="#eac276";g.lineWidth=1.4;
+  g.beginPath();g.moveTo(126,y);g.lineTo(187,y);g.moveTo(253,y);g.lineTo(314,y);g.stroke();
+  for(let i=0;i<2;i++){
+    const cx=i===0?100:340,name=fxActive.members[i].hero;
+    g.fillStyle="#241f26";g.strokeStyle="#f5cf82";g.lineWidth=2;
+    g.beginPath();g.arc(cx,y,41,0,Math.PI*2);g.fill();g.stroke();
+    g.strokeStyle="#937044";g.lineWidth=.8;g.beginPath();g.arc(cx,y,35,0,Math.PI*2);g.stroke();
+    g.fillStyle="#fff1c8";g.font=`bold ${name.length>6?11:14}px system-ui`;g.textAlign="center";g.fillText(name,cx,y+5,72);
+  }
+  g.globalAlpha=1;
+
+}
+// Purple: converging silk-like energy paths and crystalline star fragments.
+// Eight complete Beziers per frame; no per-segment glow computation.
+function purpleFrame(t){
+  const g=fxCtx,x=220,y=165,p=ease(t/.48),q=ease(t/.76);
+  g.clearRect(0,0,440,440);
+  const veil=g.createRadialGradient(220,208,55,220,208,213);
+  veil.addColorStop(0,"#111327db");veil.addColorStop(.48,"#111327b8");
+  veil.addColorStop(.78,"#11132746");veil.addColorStop(1,"#11132700");
+  g.fillStyle=veil;g.fillRect(0,0,440,440);
+  const glow=g.createRadialGradient(x,y,0,x,y,210);
+  glow.addColorStop(0,"#65418ab8");glow.addColorStop(.55,"#30204675");glow.addColorStop(1,"#11132700");
+  g.fillStyle=glow;g.fillRect(0,0,440,440);
+  g.save();g.globalCompositeOperation="screen";
+  for(const side of [-1,1])for(let j=0;j<4;j++){
+    const end=x+side*245*(1-q),v=Math.sin(t*4+j*.85)*25;
+    const gr=g.createLinearGradient(x+side*240,y,end===x+side*240?end-side:end,y);
+    gr.addColorStop(0,"#a66cff00");gr.addColorStop(.42,`rgba(171,105,255,${.16+j*.065})`);gr.addColorStop(.85,"#cc9dff");gr.addColorStop(1,"#ead5ff55");
+    g.strokeStyle=gr;g.lineWidth=1.5+j*2;g.lineCap="round";
+    g.beginPath();g.moveTo(x+side*245,y+side*(90-j*16));
+    g.bezierCurveTo(x+side*120,y-100+v,x+side*70,y+90-v,end,y);g.stroke();
+  }
+  g.restore();
+  for(let j=0;j<44;j++){
+    const u=clamp01((t-j%8*.045)/1.25),side=j%2?1:-1;
+    const xx=x+side*(1-u)*(40+j%12*15),yy=y+Math.sin(j*2.7+u*4)*(25+j%9*10)*(1-u);
+    spark(g,xx,yy,2+j%4,`rgba(226,194,255,${Math.sin(u*Math.PI)*.86})`);
+  }
+  // A distinct hexagonal crystalline core.
+  g.save();g.translate(x,y);g.globalAlpha=p;g.rotate(t*.34);
+  for(const r of [34,55,77]){
+    g.strokeStyle=r===34?"#e1c1ff":"#be86f777";g.lineWidth=r===34?2:1;
+    g.beginPath();for(let j=0;j<6;j++){const a=j*Math.PI/3-Math.PI/2;g[j?"lineTo":"moveTo"](r*Math.cos(a),r*Math.sin(a))}g.closePath();g.stroke();
+  }
+  g.fillStyle="#472b64";g.beginPath();g.moveTo(0,-27);g.lineTo(23,0);g.lineTo(0,27);g.lineTo(-23,0);g.closePath();g.fill();g.restore();
+  g.globalAlpha=p;g.fillStyle="#efd8ff";g.font="bold 25px system-ui";g.textAlign="center";g.fillText("A",x,y+9);g.globalAlpha=1;
+
+  g.globalAlpha=p;
+  for(let i=0;i<2;i++){
+    const cx=i===0?100:340,name=fxActive.members[i].hero;
+    g.beginPath();for(let j=0;j<6;j++){const a=j*Math.PI/3-Math.PI/2;g[j?"lineTo":"moveTo"](cx+44*Math.cos(a),y+44*Math.sin(a))}
+    g.closePath();g.fillStyle="#241a3c";g.fill();g.strokeStyle="#b989ff";g.lineWidth=1.6;g.stroke();
+    g.fillStyle="#f0dfff";g.font=`bold ${name.length>6?11:14}px system-ui`;g.textAlign="center";g.fillText(name,cx,y+5,73);
+  }
+  g.globalAlpha=1;
+
+}
+function clearFx(){cancelAnimationFrame(fxRaf);fxRaf=0;fxActive=null;fxQueue=[];fxBox.hidden=true;fxBox.className="bond-fx"}
+function playNextFx(){
+  if(fxActive || !fxQueue.length)return;
+  const b=fxQueue.shift();if(!activeBonds(team).some(a=>a.id===b.id)){playNextFx();return}
+  fxActive=b;fxBox.hidden=false;fxBox.className="bond-fx "+(b.grade==="S"?"gold":"purple");
+  $("fxGrade").textContent=b.grade+" 级 羁 绊 激 活";
+  $("fxName").textContent=b.name;$("fxMembers").textContent=b.members.map(m=>m.hero).join(" × ");
+  prepareCanvas();const begin=performance.now(),duration=b.grade==="S"?2.5:1.8;
+  cue(b.grade==="S"?goldSound:purpleSound);
+  function frame(now){
+    if(fxActive!==b)return;
+    const t=Math.min(duration,(now-begin)/1000);
+    if(t>.18||reducedMotion())fxBox.classList.add("reveal");
+    (b.grade==="S"?goldFrame:purpleFrame)(reducedMotion()?duration*.65:t);
+    if(t>=duration){fxActive=null;fxBox.hidden=true;fxRaf=0;playNextFx();return}
+    fxRaf=requestAnimationFrame(frame);
+  }
+  if(reducedMotion()){
+    fxBox.classList.add("reveal");(b.grade==="S"?goldFrame:purpleFrame)(duration*.65);
+    // Single delayed cleanup instead of a continuous render for reduced motion.
+    const until=begin+duration*1000;
+    const finish=now=>{if(fxActive!==b)return;if(now>=until){fxActive=null;fxBox.hidden=true;fxRaf=0;playNextFx()}else fxRaf=requestAnimationFrame(finish)};
+    fxRaf=requestAnimationFrame(finish);
+  }else fxRaf=requestAnimationFrame(frame);
+}
+function afterDraw(previous){
+  const now=activeBonds(team),ids=new Set(now.map(b=>b.id));
+  if(fxActive&&!ids.has(fxActive.id)){clearFx();silence();}
+  fxQueue=fxQueue.filter(b=>ids.has(b.id));
+  cue(hitSound);
+  for(const b of now)if(!previous.has(b.id))fxQueue.push(b);
+  playNextFx();
+}
+function pendingBond(b,team){
+  return b.legal_lineups.some(p=>{
+    let n=0;
+    for(const m of b.members){
+      const lane=LANES.indexOf(p[m.hero]),h=team[lane];
+      if(h){if(!matchesBondMember(h,m,p))return false;n++}
+      else if(team.some(e=>e?.key===m.identity))return false;
+    }
+    return n>0&&n<b.members.length;
+  });
+}
+function bondMarkup(b,mode){
+  const label=b.members.map(m=>m.hero).join(" × ");
+  const msg=mode==="on"?"已激活 · "+b.benefit:mode==="pending"?"待激活 · 合格搭档临时权重最多 ×"+BOND_RATE[b.grade]:"临时权重 ×"+BOND_RATE[b.grade];
+  return `<div class="bond-item ${b.grade.toLowerCase()} ${mode}"><strong>${b.grade} · ${b.name}</strong><small>${label}</small><small>${msg}</small></div>`;
+}
+function renderBonds(){
+  const active=activeBonds(team),pending=BONDS.filter(b=>pendingBond(b,team));
+  $("bondCount").textContent=`${active.length} 组激活 · ${pending.length} 组待激活`;
+  $("bondList").innerHTML=active.map(b=>bondMarkup(b,"on")).join("")+pending.map(b=>bondMarkup(b,"pending")).join("")||'<small>尚无羁绊，抽中搭档可获得临时概率增益。</small>';
+}
+$("bondGuide").innerHTML=BONDS.map(b=>bondMarkup(b,"guide")).join("");
+
+/* Display-only percentage rating. Never used by pickHero or scoreTeam. */
+const DISPLAY_MAX = TAGS.filter(t=>t.core).length*CORE_W+TAGS.filter(t=>!t.core).length*EXTRA_W;
+const DISPLAY_STRENGTH_MAX = LANES.length*Math.max(...WEIGHTS);
+function displayRating(t) {
+  if(t.length!==LANES.length||t.some(h=>!h))return null;
+  const ability=tagScore(t)/DISPLAY_MAX*80;
+  const strength=t.reduce((sum,h)=>sum+h.weight,0)/DISPLAY_STRENGTH_MAX*20;
+  const bonus=activeBonds(t).reduce((sum,b)=>sum+(b.grade==="S"?3:1.5),0);
+  const raw=ability+strength+bonus;
+  // Grade is based on displayed one-decimal score, so visible grade matches visible number.
+  const base=Math.round(Math.min(100,raw)*10)/10;
+  const total=base;
+  const [grade,label,color]=total>=95?["S","极致阵容","#f5d17c"]:
+    total>=88?["A","卓越阵容","#c393ff"]:total>=82?["B","优秀阵容","#91b7ea"]:
+    total>=79?["C","良好阵容","#79cba0"]:["D","普通阵容","#ffffff"];
+  const q=qualityOf(t);
+  return {ability,strength,bonus,raw,base,total,grade,label,color,q,acceptable:isAcceptable(q)};
+}
+let scoreKey="",lastRating=null,scoreRaf=0;
+function cancelScore(){cancelAnimationFrame(scoreRaf);scoreRaf=0}
+function renderScore(){
+  const key=team.map(h=>h?.unit||"").join("|");
+  if(key===scoreKey)return;
+  scoreKey=key;cancelScore();
+  const r=displayRating(team),panel=$("scorePanel"),delta=$("scoreDelta");
+  if(!r){
+    lastRating=null;
+    panel.style.setProperty("--score-color","#acbcc9");$("scoreDropdown").style.setProperty("--score-color","#acbcc9");
+    $("scoreValue").textContent="—";$("scoreGrade").textContent="—";
+    $("scoreLabel").textContent="抽满五路后揭晓";
+    $("scoreState").textContent=`阵容构建中 ${team.filter(Boolean).length}/5`;
+    $("scoreAbility").textContent="— / 80";$("scoreStrength").textContent="— / 20";
+    $("scoreBonus").textContent="—";$("scoreCap").hidden=true;delta.hidden=true;
+    $("scoreFinal").textContent="—";
+    $("scoreCoverageExplain").textContent="五项核心能力比五项辅助能力更重要。";
+    $("abilityBar").style.width="0%";$("strengthBar").style.width="0%";
+    $("scoreArc").setAttribute("stroke-dashoffset","289.0265");
+    $("scoreHint").className="score-hint";
+    $("scoreHint").textContent="完成抽取后显示阵容评价与短板。";return;
+  }
+  const previous=lastRating;lastRating=r;
+  panel.style.setProperty("--score-color",r.color);$("scoreDropdown").style.setProperty("--score-color",r.color);
+  $("scoreState").textContent="五路已完成";$("scoreGrade").textContent=r.grade;
+  $("scoreLabel").textContent=r.label;
+  $("scoreAbility").textContent=r.ability.toFixed(2)+" / 80";
+  $("scoreStrength").textContent=r.strength.toFixed(2)+" / 20";
+  $("scoreBonus").textContent="+"+r.bonus.toFixed(2);
+  $("scoreFinal").textContent=r.total.toFixed(1)+" · "+r.grade+"级";
+  $("scoreCoverageExplain").textContent=`核心能力 ${r.q.coreSolid}/5 满值 · 辅助能力 ${r.q.extraSolid}/5 满值（核心能力权重更高，半值按规则折算）`;
+  $("scoreCap").hidden=r.raw<=100;
+  $("abilityBar").style.width=(r.ability/80*100)+"%";
+  $("strengthBar").style.width=(r.strength/20*100)+"%";
+  $("scoreArc").setAttribute("stroke-dashoffset",String(289.0265*(1-r.total/100)));
+  delta.hidden=!previous;
+  if(previous){
+    const change=Math.round((r.total-previous.total)*10)/10;
+    delta.className=change>0?"up":change<0?"down":"flat";
+    delta.textContent=change===0?"重抽后评分不变":`重抽：${previous.total.toFixed(1)} → ${r.total.toFixed(1)}  ${change>0?"+":""}${change.toFixed(1)}`;
+  }
+  const missing=TAGS.filter((t,i)=>r.q.cover[i]<1).map(t=>t.n);
+  const full=r.q.cover.filter(c=>c>=1).length;
+  $("scoreHint").className="score-hint "+(r.acceptable?"pass":"fail");
+  $("scoreHint").textContent=(r.acceptable?"阵容合格":"未达到原阵容合格门槛")+` · ${full}/10项满值`+(missing.length?" · 待补足："+missing.join("、"):" · 全词条覆盖");
+  const from=previous?.total??0,begin=performance.now();
+  if(reducedMotion()){ $("scoreValue").textContent=r.total.toFixed(1);return; }
+  function frame(now){
+    const u=Math.min(1,(now-begin)/500),v=from+(r.total-from)*(1-Math.pow(1-u,3));
+    $("scoreValue").textContent=v.toFixed(1);
+    if(u<1)scoreRaf=requestAnimationFrame(frame);else scoreRaf=0;
+  }
+  scoreRaf=requestAnimationFrame(frame);
+}
+const bondDropdown=$("bondDropdown"),bondToggle=$("bondToggle");
+function positionBondDropdown(){
+  if(bondDropdown.hidden)return;
+  const r=bondToggle.getBoundingClientRect(),margin=12,gap=6;
+  const width=Math.min(340,innerWidth-2*margin);
+  bondDropdown.style.width=width+"px";
+  bondDropdown.style.left=Math.max(margin,Math.min(innerWidth-width-margin,r.right-width))+"px";
+  const below=innerHeight-r.bottom-margin-gap,above=r.top-margin-gap;
+  const up=below<220&&above>below;
+  const available=Math.max(0,up?above:below);
+  $("bondGuide").style.maxHeight=Math.max(0,Math.min(290,available-46))+"px";
+  const height=bondDropdown.getBoundingClientRect().height;
+  bondDropdown.style.top=Math.max(margin,Math.min(innerHeight-height-margin,up?r.top-gap-height:r.bottom+gap))+"px";
+}
+function closeBondDropdown(restore=false){
+  bondDropdown.hidden=true;bondToggle.setAttribute("aria-expanded","false");
+  if(restore)bondToggle.focus();
+}
+bondToggle.onclick=()=>{
+  if(!bondDropdown.hidden){closeBondDropdown();return}
+  closeScoreDropdown();bondDropdown.hidden=false;bondToggle.setAttribute("aria-expanded","true");positionBondDropdown();
+};
+$("bondClose").onclick=()=>closeBondDropdown(true);
+document.addEventListener("pointerdown",e=>{
+  if(!bondDropdown.hidden&&!bondDropdown.contains(e.target)&&!bondToggle.contains(e.target))closeBondDropdown();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!bondDropdown.hidden){e.preventDefault();closeBondDropdown(true)}
+});
+window.addEventListener("resize",positionBondDropdown);
+window.addEventListener("scroll",positionBondDropdown,{passive:true});
+
+
+
+const scoreDropdown=$("scoreDropdown"),scoreToggle=$("scoreToggle");
+function positionScoreDropdown(){
+  if(scoreDropdown.hidden)return;
+  const r=scoreToggle.getBoundingClientRect(),margin=12,gap=6;
+  const width=Math.min(390,innerWidth-2*margin);
+  scoreDropdown.style.width=width+"px";
+  scoreDropdown.style.left=Math.max(margin,Math.min(innerWidth-width-margin,r.left))+"px";
+  const below=innerHeight-r.bottom-margin-gap,above=r.top-margin-gap;
+  const up=below<310&&above>below;
+  const available=Math.max(0,up?above:below);
+  $("scoreDetailBody").style.maxHeight=Math.max(0,Math.min(360,available-46))+"px";
+  const height=scoreDropdown.getBoundingClientRect().height;
+  scoreDropdown.style.top=Math.max(margin,Math.min(innerHeight-height-margin,up?r.top-gap-height:r.bottom+gap))+"px";
+}
+function closeScoreDropdown(restore=false){
+  scoreDropdown.hidden=true;scoreToggle.setAttribute("aria-expanded","false");
+  if(restore)scoreToggle.focus();
+}
+scoreToggle.onclick=()=>{
+  if(!scoreDropdown.hidden){closeScoreDropdown();return}
+  closeBondDropdown();
+  scoreDropdown.hidden=false;scoreToggle.setAttribute("aria-expanded","true");positionScoreDropdown();
+};
+$("scoreClose").onclick=()=>closeScoreDropdown(true);
+document.addEventListener("pointerdown",e=>{
+  if(!scoreDropdown.hidden&&!scoreDropdown.contains(e.target)&&!scoreToggle.contains(e.target))closeScoreDropdown();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!scoreDropdown.hidden){e.preventDefault();closeScoreDropdown(true)}
+});
+window.addEventListener("resize",positionScoreDropdown);
+window.addEventListener("scroll",positionScoreDropdown,{passive:true});
+
+function tagMarkup(hero) {
+  const parts = [];
+  for (let i = 0; i < N_TAGS; i++) {
+    const bit = 1 << i;
+    if (TAGS[i].derived) continue;
+    if (hero.full & bit) parts.push(`<b>${TAGS[i].n}</b>`);
+    else if (hero.half & bit) parts.push(`<em class="half">${TAGS[i].n}½</em>`);
+  }
+  if (hero.trueDmg) parts.push(`<em class="true">真伤</em>`);
+  if (hero.dmgPower === "minor") parts.push(`<em class="minor">${hero.dmgType}微</em>`);
+  return parts.join("");
+}
+function tagPlain(hero) { return tagMarkup(hero).replace(/<[^>]+>/g, ""); }
+
+function draw(lane) {
+  const previousBonds = new Set(activeBonds(team).map(b=>b.id));
+  const hero = pickHero(lane, team, seen);
+  const current = team[lane];
+  if (!hero) {
+    $("resultLane").textContent = LANES[lane];
+    if (current) setResultHero(current);
+    else $("resultHero").textContent = "暂时无法抽取";
+    $("fitReason").textContent = current ? "暂无能提升覆盖的替代英雄" : "当前候选无法组成合格阵容";
+    return false;
+  }
+  const allies = team.map((h, i) => i === lane ? null : h).filter(Boolean);
+  const before = coverStrength(allies);
+  const after = coverStrength([...allies, hero]);
+  const gained = TAGS.flatMap((t, i) => after[i] > before[i] ? [t.n] : []);
+
+  team[lane] = hero;
+  seen[lane].add(hero.key);
+  $("resultLane").textContent = LANES[lane];
+  setResultHero(hero);
+  const relaxed = Boolean(current) && team.every(Boolean) && !isAcceptable(qualityOf(team));
+  $("fitReason").textContent = relaxed
+    ? "无合格替代，本次重抽已放宽词条要求"
+    : gained.length ? `补足 ${gained.slice(0, 3).join(" · ")}` : "按当前候选权重随机抽取";
+  afterDraw(previousBonds);
+  return true;
+}
+
+function render() {
+  renderBonds();
+  renderScore();
+  positionBondDropdown();
+  $("progress").textContent = `${order.length} / 5`;
+  $("spin").disabled = Boolean(animation) || order.length === 5;
+  $("spin").textContent = animation ? "转动中…" : order.length === 5 ? "本轮已抽完" : "转动转盘";
+
+  $("slots").innerHTML = LANES.map((lane, i) => {
+    const hero = team[i];
+    return `<div class="slot ${hero ? "selected" : ""}">
+      <span class="mark">${hero ? `✓${order.indexOf(i) + 1}` : "○"}</span>
+      <strong>${lane}</strong>
+      <span class="hero">${hero
+        ? `${hero.name}${hero.label ? `<span class="form">${hero.label}</span>` : ""} ${tierMarkup(hero.tier)}<span class="tags">${tagMarkup(hero)}</span>`
+        : '<span class="muted">待抽取</span>'}</span>
+      <button type="button" data-lane="${i}" aria-label="重抽${lane}英雄" ${hero && !animation ? "" : "disabled"}>重抽</button>
+    </div>`;
+  }).join("");
+
+  LANES.forEach((_, i) => {
+    const sector = $("sector" + i);
+    sector.style.opacity = team[i] && i !== active ? ".47" : "1";
+    const border = sector.querySelector("path");
+    border.style.stroke = i === active ? "#ffe6ab" : "#b68b65";
+    border.style.strokeWidth = i === active ? "3" : "1.4";
+  });
+
+  const cover = coverStrength(team);
+  let solid = 0, partial = 0;
+  for (let i = 0; i < N_TAGS; i++) {
+    if (cover[i] >= 1) solid++;
+    else if (cover[i] > 0) partial++;
+  }
+  $("coverageCount").textContent = `${solid} 扎实 · ${partial} 半值 / ${N_TAGS}`;
+  $("coverage").innerHTML = TAGS.map((t, i) => {
+    const c = cover[i];
+    const cls = "factor" + (c >= 1 ? " ready" : "") + (t.core ? " core" : "") + (t.derived ? " derived" : "");
+    const mark = c >= 1 ? "✓" : c > 0 ? "◐" : "○";
+    return `<span class="${cls}" title="${t.d}"><span>${mark}</span>${t.n}</span>`;
+  }).join("");
+}
+
+/* 转盘绘制 */
+const point = (a, r) => [220 + r * Math.cos(a * Math.PI / 180), 220 + r * Math.sin(a * Math.PI / 180)];
+const colors = ["#67494d","#264e58","#47496c","#65553d","#336058"];
+const icons = ["⚔","✦","◈","➶","♜"];
+$("ticks").innerHTML = Array.from({length:72}, (_, i) => {
+  const [x, y] = point(5 * i, 195);
+  const [u, v] = point(5 * i, i % 6 === 0 ? 184 : 190);
+  return `<path d="M${x} ${y}L${u} ${v}" stroke="#d4aa79" opacity="${i % 6 === 0 ? .94 : .48}"/>`;
+}).join("");
+rotor.innerHTML = LANES.map((lane, i) => {
+  const a = -90 + 72 * i;
+  const [x, y] = point(a - 36, 181), [u, v] = point(a + 36, 181);
+  const [cx, cy] = point(a, 119);
+  return `<g id="sector${i}">
+    <path d="M220 220L${x} ${y}A181 181 0 0 1 ${u} ${v}Z" fill="${colors[i]}" stroke="#b68b65" stroke-width="1.4"/>
+    <text x="${cx}" y="${cy - 3}" text-anchor="middle" fill="#ffdda4" font-size="25">${icons[i]}</text>
+    <text x="${cx}" y="${cy + 20}" text-anchor="middle" fill="#fff0d8" font-size="15" font-weight="700">${lane}</text>
+  </g>`;
+}).join("") + '<circle cx="220" cy="220" r="180" fill="url(#shade)" pointer-events="none"/>';
+
+/* 英雄池面板：人数按唯一英雄身份统计 */
+$("poolList").innerHTML = GROUPS.map((tiers, i) => {
+  const identityCount = heroIndex[i].size;
+  const formUnits = laneUnits[i].filter(u => u.includes("#"));
+  const formNote = formUnits.length ? ` · ${formUnits.length} 形态` : "";
+  const displayCount = laneDisplayNames[i].length;
+  const counts = tiers.map(names => names.split(" ").filter(Boolean).length);
+  const countNote = displayCount === identityCount ? "" : ` · ${identityCount} 去重身份`;
+  return `<details><summary>${LANES[i]} · ${displayCount} 名${countNote}${formNote}</summary>
+    <div class="pool-tier-summary">${counts.map((n,j) => `<span>${tierMarkup(j)} <span class="pool-tier-count">${n}名</span></span>`).join("")}</div>${tiers.map((names, j) => {
+    const list = names.split(" ").filter(Boolean);
+    if (!list.length) return "";
+    return `<p>${tierMarkup(j)} <span class="pool-tier-count">${list.length}名</span> ${list.map(name => {
+      const built = roster[i].filter(h => h.name === name);
+      const labels = built.map(h => h.label).filter(Boolean);
+      const labelStr = labels.length ? `<span class="form">${labels.join("/")}</span>` : "";
+      const note = built[0]?.note || "";
+      const dmgStr = built.map(h => `${h.dmgType}${h.dmgPower === "core" ? "" : "微"}${h.trueDmg ? "+真伤" : ""}`).join("｜");
+      return `<span class="chip" title="${note}｜伤害：${dmgStr}">${name}${labelStr}<i>${built.map(h => tagPlain(h).replace("真伤", '<span class="true">真伤</span>')).join("｜")}</i></span>`;
+    }).join("、")}</p>`;
+  }).join("")}</details>`;
+}).join("");
+
+const dialog = $("pools");
+$("openPools").onclick = () => { closeBondDropdown(); dialog.showModal(); document.body.classList.add("pool-open"); };
+$("closePools").onclick = () => dialog.close();
+dialog.addEventListener("close", () => { document.body.classList.remove("pool-open"); $("openPools").focus(); });
+dialog.addEventListener("click", e => {
+  if (e.target !== dialog) return;
+  const {left, right, top, bottom} = dialog.getBoundingClientRect();
+  if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) dialog.close();
+});
+
+/* 转盘交互 */
+$("spin").onclick = async () => {
+  if (animation || order.length === 5) return;
+  unlockSound();
+  const remaining = LANES.map((_, i) => i).filter(i => !team[i]);
+  const i = remaining[Math.floor(Math.random() * remaining.length)];
+  const delta = ((-72 * i - rotation) % 360 + 360) % 360;
+  const end = rotation + 1440 + delta;
+  const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3200;
+  const turn = rotor.animate(
+    [{transform: `rotate(${rotation}deg)`}, {transform: `rotate(${end}deg)`}],
+    {duration, easing: "cubic-bezier(.15,.65,.15,1)", fill: "forwards"}
+  );
+  animation = turn;
+  followWheel(turn,rotation,end);
+  $("resultLane").textContent = "分路抽取中";
+  $("resultHero").textContent = "罗盘转动中";
+  $("fitReason").textContent = "";
+  render();
+  try { await turn.finished; } catch { return; }
+  if (animation !== turn) return;
+  stopTicks();
+  rotation = end % 360;
+  rotor.style.transform = `rotate(${rotation}deg)`;
+  turn.cancel();
+  animation = null;
+  active = i;
+  if (draw(i)) order.push(i);
+  render();
+  (order.length === 5 ? $("reset") : $("spin")).focus();
+};
+$("slots").onclick = e => {
+  const b = e.target.closest("button[data-lane]");
+  if (!b || b.disabled || animation) return;
+  unlockSound();
+  const lane = Number(b.dataset.lane);
+  draw(lane);
+  render();
+  $("slots").querySelector(`[data-lane="${lane}"]`).focus();
+};
+function reset() {
+  closeBondDropdown();closeScoreDropdown();cancelScore();scoreKey="";lastRating=null;
+  stopTicks();clearFx();silence();
+  animation?.cancel();
+  animation = null;
+  rotation = 0;
+  active = -1;
+  team = Array(LANES.length).fill(null);
+  seen = roster.map(() => new Set());
+  order = [];
+  rotor.style.transform = "";
+  $("resultLane").textContent = "五个分路 · 每轮各抽一次";
+  $("resultHero").textContent = "准备就绪";
+  $("fitReason").textContent = "";
+  render();
+}
+$("reset").onclick = reset;
+reset();
+
+/* ================================================================
+   十一、模拟（均匀随机分路；独立重抽 + 连续重抽分别统计）
+   ================================================================ */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+window.simulate = function(runs = 1000) {
+  if (!Number.isInteger(runs) || runs < 1) {
+    console.error("simulate(runs)：runs 必须是正整数");
+    return;
+  }
+  const t0 = performance.now();
+  const REROLL_ROUNDS = 2;
+
+  /* 频率容器：单位与形态分开记录，口径一致 */
+  const heroFreq = new Map();                       /* 显示名 → 次数 */
+  const unitFreq = new Map();                       /* 单位（基础英雄 or 形态）→ 次数 */
+  const formFreq = new Map();                       /* name#label → 次数（仅形态） */
+  const laneHeroFreq = LANES.map(() => new Map());  /* 显示名 → 次数 */
+  const laneUnitFreq = LANES.map(() => new Map());  /* 单位 → 次数 */
+  const laneFormFreq = LANES.map(() => new Map());  /* name#label → 次数 */
+
+  const tagSolid = new Array(N_TAGS).fill(0);
+  const tagPartial = new Array(N_TAGS).fill(0);
+
+  let lineupOk = 0, lineupFail = 0;
+
+  /* 独立重抽（副本试抽，不写回） */
+  let indepAttempts = 0, indepOk = 0, indepFail = 0, indepAcceptAfter = 0;
+
+  /* 连续重抽（写回阵容，更新 seen） */
+  let contAttempts = 0, contOk = 0, contFail = 0;
+  let contRounds = 0, contRoundsAcceptable = 0;
+
+  /* 质量 */
+  let preCoreSum = 0, preExtraSum = 0;
+  let postCoreSum = 0, postExtraSum = 0;
+  let coreSum = 0, extraSum = 0;
+  let tankMiss = 0, dmgMiss = 0;
+  const coreDist = new Array(6).fill(0);
+  const extraDist = new Array(6).fill(0);
+
+  const record = (entry, lane) => {
+    heroFreq.set(entry.name, (heroFreq.get(entry.name) || 0) + 1);
+    laneHeroFreq[lane].set(entry.name, (laneHeroFreq[lane].get(entry.name) || 0) + 1);
+    unitFreq.set(entry.unit, (unitFreq.get(entry.unit) || 0) + 1);
+    laneUnitFreq[lane].set(entry.unit, (laneUnitFreq[lane].get(entry.unit) || 0) + 1);
+    if (entry.label) {
+      formFreq.set(entry.unit, (formFreq.get(entry.unit) || 0) + 1);
+      laneFormFreq[lane].set(entry.unit, (laneFormFreq[lane].get(entry.unit) || 0) + 1);
+    }
+  };
+
+  for (let r = 0; r < runs; r++) {
+    const t = Array(5).fill(null);
+    const s = roster.map(() => new Set());
+    const laneOrder = shuffle([0,1,2,3,4]);
+    let ok = true;
+
+    for (const lane of laneOrder) {
+      const entry = pickHero(lane, t, s);
+      if (!entry) { ok = false; break; }
+      t[lane] = entry;
+      s[lane].add(entry.key);
+      record(entry, lane);
+    }
+    if (!ok) { lineupFail++; continue; }
+    lineupOk++;
+
+    /* —— 初始阵容质量 —— */
+    const q0 = qualityOf(t);
+    coreSum += q0.coreSolid;
+    extraSum += q0.extraSolid;
+    preCoreSum += q0.coreSolid;
+    preExtraSum += q0.extraSolid;
+    coreDist[q0.coreSolid]++;
+    extraDist[q0.extraSolid]++;
+    if (q0.tank < 0.5) tankMiss++;
+    if (q0.damage < 0.5) dmgMiss++;
+    for (let i = 0; i < N_TAGS; i++) {
+      if (q0.cover[i] >= 1) tagSolid[i]++;
+      else if (q0.cover[i] > 0) tagPartial[i]++;
+    }
+
+    /* —— 独立重抽：逐路单次，副本试抽，team 与 seen 均复制 —— */
+    for (let lane = 0; lane < 5; lane++) {
+      indepAttempts++;
+      const trialTeam = t.slice();
+      const trialSeen = s.map(set => new Set(set));
+      const entry = pickHero(lane, trialTeam, trialSeen);
+      if (!entry) { indepFail++; continue; }
+      indepOk++;
+      trialTeam[lane] = entry;
+      if (isAcceptable(qualityOf(trialTeam))) indepAcceptAfter++;
+    }
+
+    /* —— 连续重抽：多轮写回，更新 seen —— */
+    for (let k = 0; k < REROLL_ROUNDS; k++) {
+      for (let lane = 0; lane < 5; lane++) {
+        contAttempts++;
+        const entry = pickHero(lane, t, s);
+        if (!entry) { contFail++; continue; }
+        contOk++;
+        t[lane] = entry;
+        s[lane].add(entry.key);
+      }
+      const q1 = qualityOf(t);
+      contRounds++;
+      if (isAcceptable(q1)) contRoundsAcceptable++;
+      postCoreSum += q1.coreSolid;
+      postExtraSum += q1.extraSolid;
+    }
+  }
+
+  const elapsed = performance.now() - t0;
+  const nOk = lineupOk || 1;
+  const nIndep = indepAttempts || 1;
+  const nCont = contAttempts || 1;
+  const nRounds = contRounds || 1;
+  const pct = x => `${(x * 100).toFixed(2)}%`;
+  const sortDesc = map => [...map.entries()].sort((a, b) => b[1] - a[1]);
+
+  /* —— 全局英雄频率（全量，含零出现） —— */
+  const allHeroNames = [...new Set(roster.flat().map(e => e.name))];
+  const allHeroFreq = allHeroNames.map(name => {
+    const c = heroFreq.get(name) || 0;
+    return {英雄: name, 次数: c, 占比: pct(c / runs)};
+  }).sort((a, b) => b.次数 - a.次数);
+  const zeroHeroesGlobal = allHeroFreq.filter(r => r.次数 === 0).map(r => r.英雄);
+
+  /* —— 全局单位频率（全量，含普通英雄与形态） —— */
+  const allUnitNames = [...new Set(roster.flat().map(e => e.unit))];
+  const allUnitFreq = allUnitNames.map(unit => {
+    const c = unitFreq.get(unit) || 0;
+    return {单位: unit, 次数: c, 占比: pct(c / runs)};
+  }).sort((a, b) => b.次数 - a.次数);
+
+  /* —— 全局形态频率（全量，仅形态，含零出现形态） —— */
+  const allFormUnits = [...new Set(roster.flat().filter(e => e.label).map(e => e.unit))];
+  const allFormFreq = allFormUnits.map(unit => {
+    const c = formFreq.get(unit) || 0;
+    return {形态: unit, 次数: c, 占比: pct(c / runs)};
+  }).sort((a, b) => b.次数 - a.次数);
+  const zeroFormsGlobal = allFormFreq.filter(r => r.次数 === 0).map(r => r.形态);
+
+  /* —— 各分路明细 —— */
+  const laneReport = LANES.map((ln, i) => {
+    /* 英雄分布：按显示名，全量补齐 */
+    const heroRows = laneDisplayNames[i].map(name => {
+      const c = laneHeroFreq[i].get(name) || 0;
+      return {英雄: name, 次数: c, 占比: pct(c / nOk)};
+    }).sort((a, b) => b.次数 - a.次数);
+    const zeroHeroes = heroRows.filter(r => r.次数 === 0).map(r => r.英雄);
+
+    /* 单位分布：按单位，全量补齐（普通英雄与形态统一口径） */
+    const unitRows = laneUnits[i].map(unit => {
+      const c = laneUnitFreq[i].get(unit) || 0;
+      return {单位: unit, 次数: c, 占比: pct(c / nOk)};
+    }).sort((a, b) => b.次数 - a.次数);
+
+    /* 形态分布：仅含 # 的单位 */
+    const formUnits = laneUnits[i].filter(u => u.includes("#"));
+    const formRows = formUnits.map(unit => {
+      const c = laneFormFreq[i].get(unit) || 0;
+      return {形态: unit, 次数: c, 占比: pct(c / nOk)};
+    }).sort((a, b) => b.次数 - a.次数);
+    const zeroForms = formRows.filter(r => r.次数 === 0).map(r => r.形态);
+
+    return {
+      分路: ln,
+      唯一英雄数: heroIndex[i].size,
+      形态数: formUnits.length,
+      英雄分布: heroRows,
+      零出现英雄: zeroHeroes,
+      单位分布: unitRows,
+      形态分布: formRows,
+      零出现形态: zeroForms
+    };
+  });
+
+  /* —— 词条覆盖 —— */
+  const tagReport = TAGS.map((t, i) => ({
+    词条: t.n,
+    扎实: pct(tagSolid[i] / nOk),
+    半值: pct(tagPartial[i] / nOk)
+  }));
+
+  const report = {
+    "配置": {
+      轮数: `${runs} 轮`,
+      "搜索预算": NODE_BUDGET,
+      "Beam 宽度": BEAM,
+      "容差": TOLERANCE,
+      "连续重抽轮数": REROLL_ROUNDS,
+      "总耗时": `${(elapsed / 1000).toFixed(1)}s`
+    },
+    "完整阵容抽取": {
+      "成功": `${lineupOk} / ${runs} (${pct(lineupOk / runs)})`,
+      "失败": `${lineupFail} (${pct(lineupFail / runs)})`
+    },
+    "独立重抽（逐路单次，不写回）": {
+      "尝试次数": indepAttempts,
+      "成功": `${indepOk} (${pct(indepOk / nIndep)})`,
+      "失败": `${indepFail} (${pct(indepFail / nIndep)})`,
+      "替换后仍合格": `${indepAcceptAfter} (${pct(indepAcceptAfter / nIndep)})`
+    },
+    "连续重抽（写回阵容，累计）": {
+      "尝试次数": contAttempts,
+      "成功": `${contOk} (${pct(contOk / nCont)})`,
+      "失败": `${contFail} (${pct(contFail / nCont)})`,
+      "轮次": nRounds,
+      "每轮后仍合格": `${contRoundsAcceptable} (${pct(contRoundsAcceptable / nRounds)})`
+    },
+    "阵容质量": {
+      "初抽核心均值": (preCoreSum / nOk).toFixed(2),
+      "初抽加分均值": (preExtraSum / nOk).toFixed(2),
+      "连续重抽后核心均值": (postCoreSum / nRounds).toFixed(2),
+      "连续重抽后加分均值": (postExtraSum / nRounds).toFixed(2),
+      "缺承伤": `${tankMiss} (${pct(tankMiss / nOk)})`,
+      "缺输出": `${dmgMiss} (${pct(dmgMiss / nOk)})`,
+      "核心分布(0-5)": coreDist,
+      "加分分布(0-5)": extraDist
+    },
+    "十项词条覆盖": tagReport,
+    "英雄频率（全量）": allHeroFreq,
+    "零出现英雄（全局）": zeroHeroesGlobal,
+    "单位频率（全量）": allUnitFreq,
+    "形态频率（全量）": allFormFreq,
+    "零出现形态（全局）": zeroFormsGlobal,
+    "各分路明细": laneReport
+  };
+
+  console.group(`模拟结果 — ${runs} 轮`);
+  console.table(report["配置"]);
+  console.table(report["完整阵容抽取"]);
+  console.table(report["独立重抽（逐路单次，不写回）"]);
+  console.table(report["连续重抽（写回阵容，累计）"]);
+  console.table(report["阵容质量"]);
+  console.table(report["十项词条覆盖"]);
+
+  console.group("英雄频率（全量，含零出现）");
+  console.table(allHeroFreq);
+  console.log("零出现英雄:", zeroHeroesGlobal.length ? zeroHeroesGlobal : "无");
+  console.groupEnd();
+
+  console.group("形态频率（全量，含零出现形态）");
+  console.table(allFormFreq);
+  console.log("零出现形态:", zeroFormsGlobal.length ? zeroFormsGlobal : "无");
+  console.groupEnd();
+
+  for (const lr of laneReport) {
+    console.group(`${lr.分路}｜唯一英雄 ${lr.唯一英雄数} 名 · 形态 ${lr.形态数} 个`);
+    console.table(lr.英雄分布);
+    console.log("零出现英雄（按显示名）:", lr.零出现英雄.length ? lr.零出现英雄 : "无");
+    console.table(lr.单位分布);
+    if (lr.形态数) {
+      console.table(lr.形态分布);
+      console.log("零出现形态:", lr.零出现形态.length ? lr.零出现形态 : "无");
+    }
+    console.groupEnd();
+  }
+
+  console.log("完整报告对象:", report);
+  console.groupEnd();
+  return report;
+};
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1c1c7799c54e46349cc23295b5e08299","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
