@@ -1,0 +1,305 @@
+{
+  "description": "项目自定义组合，不代表官方羁绊系统。",
+  "bonds": [
+    {
+      "id": "DS-LB7",
+      "name": "僵王博士",
+      "grade": "S",
+      "members": [
+        {
+          "hero": "盾山",
+          "identity": "盾山",
+          "required_form": null
+        },
+        {
+          "hero": "鲁班七号",
+          "identity": "鲁班七号",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "盾山": "游走",
+          "鲁班七号": "发育路"
+        }
+      ]
+    },
+    {
+      "id": "LB7-LBM",
+      "name": "鲁班父子",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "鲁班七号",
+          "identity": "鲁班七号",
+          "required_form": null
+        },
+        {
+          "hero": "鲁班大师",
+          "identity": "鲁班大师",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "鲁班七号": "发育路",
+          "鲁班大师": "游走"
+        }
+      ]
+    },
+    {
+      "id": "YC-DRJ",
+      "name": "元狄组合",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "元流之子（辅助）",
+          "identity": "元流之子",
+          "required_form": null
+        },
+        {
+          "hero": "狄仁杰",
+          "identity": "狄仁杰",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "元流之子（辅助）": "游走",
+          "狄仁杰": "发育路"
+        }
+      ]
+    },
+    {
+      "id": "GGZ-WZJ",
+      "name": "鬼昭",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "鬼谷子",
+          "identity": "鬼谷子",
+          "required_form": null
+        },
+        {
+          "hero": "王昭君",
+          "identity": "王昭君",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "鬼谷子": "游走",
+          "王昭君": "中路"
+        }
+      ]
+    },
+    {
+      "id": "DLY-LB",
+      "name": "双大吕布",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "朵莉亚",
+          "identity": "朵莉亚",
+          "required_form": null
+        },
+        {
+          "hero": "吕布",
+          "identity": "吕布",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "朵莉亚": "游走",
+          "吕布": "对抗路"
+        }
+      ]
+    },
+    {
+      "id": "LBG-NZ",
+      "name": "双飞",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "刘邦",
+          "identity": "刘邦",
+          "required_form": null
+        },
+        {
+          "hero": "哪吒",
+          "identity": "哪吒",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "刘邦": "游走",
+          "哪吒": "对抗路"
+        },
+        {
+          "刘邦": "游走",
+          "哪吒": "打野"
+        },
+        {
+          "刘邦": "对抗路",
+          "哪吒": "打野"
+        }
+      ]
+    },
+    {
+      "id": "MZ-BLSY",
+      "name": "墨守双狙",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "墨子",
+          "identity": "墨子",
+          "required_form": null
+        },
+        {
+          "hero": "百里守约",
+          "identity": "百里守约",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "墨子": "游走",
+          "百里守约": "发育路"
+        },
+        {
+          "墨子": "中路",
+          "百里守约": "发育路"
+        }
+      ]
+    },
+    {
+      "id": "XY-XHD",
+      "name": "双坦铁壁",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "项羽",
+          "identity": "项羽",
+          "required_form": null
+        },
+        {
+          "hero": "夏侯惇",
+          "identity": "夏侯惇",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "项羽": "游走",
+          "夏侯惇": "对抗路"
+        },
+        {
+          "项羽": "对抗路",
+          "夏侯惇": "打野"
+        },
+        {
+          "项羽": "游走",
+          "夏侯惇": "打野"
+        }
+      ]
+    },
+    {
+      "id": "SP-MC",
+      "name": "孙马",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "孙膑",
+          "identity": "孙膑",
+          "required_form": null
+        },
+        {
+          "hero": "马超",
+          "identity": "马超",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "孙膑": "游走",
+          "马超": "对抗路"
+        },
+        {
+          "孙膑": "游走",
+          "马超": "打野"
+        }
+      ]
+    },
+    {
+      "id": "LC-MLD",
+      "name": "拆迁流",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "刘禅",
+          "identity": "刘禅",
+          "required_form": null
+        },
+        {
+          "hero": "米莱狄",
+          "identity": "米莱狄",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "刘禅": "游走",
+          "米莱狄": "中路"
+        }
+      ]
+    },
+    {
+      "id": "YA-MK",
+      "name": "马瑶",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "瑶",
+          "identity": "瑶",
+          "required_form": null
+        },
+        {
+          "hero": "马可波罗",
+          "identity": "马可波罗",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "瑶": "游走",
+          "马可波罗": "发育路"
+        }
+      ]
+    },
+    {
+      "id": "YC-HC",
+      "name": "架炮施法台",
+      "grade": "A",
+      "members": [
+        {
+          "hero": "元流之子（辅助）",
+          "identity": "元流之子",
+          "required_form": null
+        },
+        {
+          "hero": "黄忠",
+          "identity": "黄忠",
+          "required_form": null
+        }
+      ],
+      "legal_lineups": [
+        {
+          "元流之子（辅助）": "游走",
+          "黄忠": "发育路"
+        }
+      ]
+    }
+  ]
+}

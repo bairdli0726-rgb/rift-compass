@@ -1,0 +1,35 @@
+{
+  "tier_weights": [
+    1.8,
+    1.8,
+    1.6,
+    1.4,
+    1.2,
+    1
+  ],
+  "bond_multipliers": {
+    "S": 4,
+    "A": 4
+  },
+  "grade_minimum": {
+    "S": 95,
+    "A": 88,
+    "B": 82,
+    "C": 79,
+    "D": 0
+  },
+  "ability_max": 80,
+  "strength_max": 20,
+  "bond_bonus": {
+    "S": 3,
+    "A": 1.5
+  },
+  "tier_probability_ratio_targets": [
+    2,
+    1.8,
+    1.6,
+    1.4,
+    1.2,
+    1
+  ]
+}
